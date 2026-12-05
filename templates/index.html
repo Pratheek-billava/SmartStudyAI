@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>SmartStudy AI</title>
+      <style>
+          body {
+              font-family: Arial, sans-serif;
+              text-align: center;
+              margin-top: 100px;
+              background-color: #f4f6f9;
+          }
+          h1 { color: #2c3e50; }
+          p { color: #7f8c8d; font-size: 18px; margin-bottom: 40px; }
+          .btn {
+              display: inline-block;
+              padding: 14px 32px;
+              margin: 10px;
+              font-size: 16px;
+              border-radius: 6px;
+              text-decoration: none;
+              font-weight: bold;
+              transition: all 0.3s;
+          }
+          .btn-primary { background-color: #3498db; color: white; }
+          .btn-primary:hover { background-color: #2980b9; }
+          .btn-secondary { background-color: #27ae60; color: white; }
+          .btn-secondary:hover { background-color: #219a52; }
+          .features { margin-top: 60px; text-align: left; max-width: 800px;
+  margin-left: auto; margin-right: auto; }
+          .feature { background: white; padding: 20px; margin: 15px 0;
+  border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+          .feature h3 { color: #2c3e50; margin-top: 0; }
+      </style>
+  </head>
+  <body>
+      <h1>Welcome to SmartStudy AI 🚀</h1>
+      <p>Your Personal AI-Powered Learning Companion</p>
+
+      <a href="{{ url_for('register') }}" class="btn btn-primary">Get
+  Started - Register</a>
+      <a href="{{ url_for('login') }}" class="btn btn-secondary">Login</a>
+
+      <div class="features">
+          <div class="feature">
+              <h3>🤖 AI Study Assistant</h3>
+              <p>Ask questions, get simple explanations, generate summaries
+  from your textbooks.</p>
+          </div>
+          <div class="feature">
+              <h3>📖 Smart PDF Reader</h3>
+              <p>Read textbooks online with automatic progress tracking &
+  bookmarks.</p>
+          </div>
+          <div class="feature">
+              <h3>📝 AI Smart Tests</h3>
+              <p>Auto-generated MCQs & short answers from studied topics
+  with instant feedback.</p>
+          </div>
+          <div class="feature">
+              <h3>🏫 Teacher-Student Collaboration</h3>
+              <p>Teachers share pre-lecture notes, students come prepared to
+  class.</p>
+          </div>
+          <div class="feature">
+              <h3>📊 Performance Analytics</h3>
+              <p>Track weak topics, get personalized revision
+  recommendations.</p>
+          </div>
+      </div>
+  </body>
+  </html>

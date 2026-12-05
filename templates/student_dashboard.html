@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - SmartStudy AI</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        h1 { color: #2c3e50; }
+        .btn { padding: 10px 20px; background-color: #e74c3c; color: white; border: none; border-radius: 5px; text-decoration: none; display: inline-block; }
+        .btn:hover { background-color: #c0392b; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .card h3 { color: #34495e; margin-top: 0; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .feature-card { background: #ecf0f1; padding: 20px; border-radius: 8px; text-align: center; transition: transform 0.2s, box-shadow 0.2s; }
+        .feature-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .feature-card a { text-decoration: none; color: inherit; display: block; }
+        .feature-card h4 { color: #2c3e50; margin: 0 0 10px 0; }
+        .feature-card p { color: #7f8c8d; font-size: 14px; margin: 0; }
+        .feature-card .badge { display: inline-block; background: #27ae60; color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+        .coming-soon { color: #e74c3c; font-style: italic; font-size: 13px; }
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .stat-card .number { font-size: 28px; font-weight: bold; color: #2c3e50; }
+        .stat-card .label { color: #7f8c8d; font-size: 13px; margin-top: 5px; }
+        .classroom-list { list-style: none; padding: 0; }
+        .classroom-item { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .classroom-item:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .classroom-info h4 { margin: 0 0 5px 0; color: #2c3e50; }
+        .classroom-info p { margin: 0; color: #7f8c8d; font-size: 14px; }
+        .classroom-meta { display: flex; gap: 15px; font-size: 13px; color: #95a5a6; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Student Dashboard</h1>
+            <a href="{{ url_for('logout') }}" class="btn">Logout</a>
+        </div>
+
+        <div class="card">
+            <h3>Welcome, {{ user.name }}! 👋</h3>
+            <p>Your personal AI-powered learning companion is ready.</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="number">{{ memberships|length }}</div>
+                <div class="label">Joined Classrooms</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">{{ total_documents }}</div>
+                <div class="label">Available Materials</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">0</div>
+                <div class="label">Tests Taken</div>
+            </div>
+        </div>
+
+        {% if memberships %}
+        <div class="card">
+            <h3>🏫 Your Classrooms</h3>
+            <ul class="classroom-list">
+                {% for membership in memberships %}
+                <li class="classroom-item">
+                    <div class="classroom-info">
+                        <h4>{{ membership.classroom.name }}</h4>
+                        <p>{{ membership.classroom.subject }}</p>
+                        <div class="classroom-meta">
+                            <span>📄 {{ membership.classroom.documents|length }} materials</span>
+                            <span>👨‍🏫 {{ membership.classroom.teacher.name }}</span>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('student_classroom_detail', classroom_id=membership.classroom.id) }}" class="btn" style="padding: 8px 16px;">Enter</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% else %}
+        <div class="card">
+            <h3>🏫 Your Classrooms</h3>
+            <p style="color: #7f8c8d; text-align: center; padding: 20px;">You haven't joined any classrooms yet.</p>
+            <div style="text-align: center;">
+                <a href="{{ url_for('join_classroom') }}" class="btn" style="margin-top: 10px;">+ Join a Classroom</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="feature-grid">
+            <a href="{{ url_for('join_classroom') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>➕ Join Classroom</h4>
+                    <p>Enter code to join a class</p>
+                </div>
+            </a>
+            <a href="{{ url_for('student_classrooms') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>📖 My Library</h4>
+                    <p>Browse all notes & textbooks <span class="badge">NEW</span></p>
+                </div>
+            </a>
+            <div class="feature-card">
+                <h4>🤖 AI Study Assistant</h4>
+                <p>Ask doubts, get explanations <span class="badge">NEW</span></p>
+            </div>
+            <div class="feature-card">
+                <h4>🔖 My Bookmarks</h4>
+                <p class="coming-soon">Saved pages & progress</p>
+            </div>
+            <div class="feature-card">
+                <h4>📝 AI Smart Tests</h4>
+                <p>Practice & track performance <span class="badge">NEW</span></p>
+            </div>
+            <div class="feature-card">
+                <h4>📊 Performance Analytics</h4>
+                <p class="coming-soon">Track your learning progress</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

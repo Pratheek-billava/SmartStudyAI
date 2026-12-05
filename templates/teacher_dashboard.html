@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard - SmartStudy AI</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        h1 { color: #2c3e50; }
+        .btn { padding: 10px 20px; background-color: #e74c3c; color: white; border: none; border-radius: 5px; text-decoration: none; display: inline-block; }
+        .btn:hover { background-color: #c0392b; }
+        .card { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .card h3 { color: #34495e; margin-top: 0; }
+        .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+        .feature-card { background: #ecf0f1; padding: 20px; border-radius: 8px; text-align: center; transition: transform 0.2s, box-shadow 0.2s; }
+        .feature-card:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .feature-card a { text-decoration: none; color: inherit; display: block; }
+        .feature-card h4 { color: #2c3e50; margin: 0 0 10px 0; }
+        .feature-card p { color: #7f8c8d; font-size: 14px; margin: 0; }
+        .feature-card .badge { display: inline-block; background: #27ae60; color: white; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-left: 8px; }
+        .coming-soon { color: #e74c3c; font-style: italic; font-size: 13px; }
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .stat-card .number { font-size: 28px; font-weight: bold; color: #2c3e50; }
+        .stat-card .label { color: #7f8c8d; font-size: 13px; margin-top: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>👨‍🏫 Teacher Dashboard</h1>
+            <a href="{{ url_for('logout') }}" class="btn">Logout</a>
+        </div>
+
+        <div class="card">
+            <h3>Welcome, Professor {{ user.name }}! 👋</h3>
+            <p>Create and share learning materials with your students.</p>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="number">{{ classrooms|length }}</div>
+                <div class="label">Classrooms Created</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">{{ total_students }}</div>
+                <div class="label">Total Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="number">{{ total_documents }}</div>
+                <div class="label">Documents Uploaded</div>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <a href="{{ url_for('create_classroom') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>➕ Create Classroom</h4>
+                    <p>Generate code & invite students</p>
+                </div>
+            </a>
+            <a href="{{ url_for('teacher_classrooms') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>🏫 My Classrooms</h4>
+                    <p>Manage classes, students & materials</p>
+                </div>
+            </a>
+            <a href="{{ url_for('teacher_classrooms') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>📤 Upload Materials</h4>
+                    <p>Share PDF notes with students <span class="badge">NEW</span></p>
+                </div>
+            </a>
+            <a href="{{ url_for('teacher_classrooms') }}" style="text-decoration: none; color: inherit;">
+                <div class="feature-card">
+                    <h4>🤖 AI Features</h4>
+                    <p>Summarize, Q&A, Generate Tests <span class="badge">NEW</span></p>
+                </div>
+            </a>
+            <div class="feature-card">
+                <h4>📅 Lecture Schedule</h4>
+                <p class="coming-soon">Plan & publish lecture calendar</p>
+            </div>
+            <div class="feature-card">
+                <h4>📊 Class Analytics</h4>
+                <p class="coming-soon">Track student engagement & progress</p>
+            </div>
+            <div class="feature-card">
+                <h4>✅ Teacher Verification</h4>
+                <p class="coming-soon">Get verified badge for your profile</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
