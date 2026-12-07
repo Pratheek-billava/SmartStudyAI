@@ -1,39 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Join Classroom - SmartStudy AI</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
-        .card { background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 450px; }
-        h1 { color: #2c3e50; text-align: center; margin-bottom: 10px; }
-        p { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
-        .form-group { margin-bottom: 20px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; color: #34495e; }
-        input { width: 100%; padding: 14px; border: 1px solid #ddd; border-radius: 5px; font-size: 18px; box-sizing: border-box; text-transform: uppercase; letter-spacing: 2px; }
-        input:focus { outline: none; border-color: #3498db; }
-        .btn { width: 100%; padding: 14px; background-color: #3498db; color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
-        .btn:hover { background-color: #2980b9; }
-        .flash-messages { list-style: none; padding: 0; margin-bottom: 20px; }
-        .flash-messages li { padding: 10px; margin-bottom: 10px; border-radius: 5px; text-align: center; }
-        .flash-error { background-color: #fadbd8; color: #c0392b; }
-        .flash-success { background-color: #d5f5e3; color: #27ae60; }
-        .back-link { text-align: center; margin-top: 20px; }
-        .back-link a { color: #3498db; text-decoration: none; }
-        .back-link a:hover { text-decoration: underline; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <h1>🏫 Join Classroom</h1>
-        <p>Enter the classroom code provided by your teacher</p>
+{% extends "base.html" %}
+
+{% block title %}Join Classroom - SmartStudy AI{% endblock %}
+
+{% block content %}
+<div class="auth-viewport">
+    <div class="card-3d tilt-card auth-card">
+        <div class="auth-header depth-pop-sm">
+            <div class="icon-3d icon-indigo" style="margin: 0 auto 14px;">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <h2>Join Classroom</h2>
+            <p>Enter the classroom code provided by your teacher</p>
+        </div>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <ul class="flash-messages">
+                <ul class="flash-list">
                     {% for category, message in messages %}
-                        <li class="flash-{{ category }}">{{ message }}</li>
+                        <li class="flash-item flash-{{ category }}">{{ message }}</li>
                     {% endfor %}
                 </ul>
             {% endif %}
@@ -41,15 +25,15 @@
 
         <form method="POST">
             <div class="form-group">
-                <label>Classroom Code</label>
-                <input type="text" name="code" required placeholder="e.g., ML2026" maxlength="10" autocomplete="off">
+                <label class="form-label" for="code">Classroom Code</label>
+                <input id="code" type="text" name="code" class="form-control code-input" required placeholder="ML2026" maxlength="10" autocomplete="off">
             </div>
-            <button type="submit" class="btn">Join Classroom</button>
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Join Classroom</button>
         </form>
 
-        <div class="back-link">
-            <a href="{{ url_for('student_dashboard') }}">← Back to Dashboard</a>
+        <div class="auth-footer">
+            <a href="{{ url_for('student_dashboard') }}">&larr; Back to Dashboard</a>
         </div>
     </div>
-</body>
-</html>
+</div>
+{% endblock %}

@@ -1,115 +1,109 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ classroom.name }} - SmartStudy AI</title>
-    <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
-        .container { max-width: 900px; margin: 0 auto; }
-        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px; }
-        h1 { color: #2c3e50; }
-        .btn { padding: 10px 20px; background-color: #3498db; color: white; border: none; border-radius: 5px; text-decoration: none; }
-        .btn:hover { background-color: #2980b9; }
-        .btn-secondary { background-color: #95a5a6; }
-        .btn-danger { background-color: #e74c3c; }
-        .btn-danger:hover { background-color: #c0392b; }
-        .classroom-info { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 30px; }
-        .classroom-code { background: #ecf0f1; padding: 10px 15px; border-radius: 5px; font-family: monospace; font-size: 20px; font-weight: bold; color: #2c3e50; display: inline-block; }
-        .section { background: white; padding: 25px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 30px; }
-        .section h3 { color: #2c3e50; margin-top: 0; border-bottom: 1px solid #ecf0f1; padding-bottom: 10px; }
-        .student-list, .document-list { list-style: none; padding: 0; }
-        .student-item, .document-item { padding: 15px; border-bottom: 1px solid #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
-        .student-item:last-child, .document-item:last-child { border-bottom: none; }
-        .student-name { font-weight: bold; color: #2c3e50; }
-        .student-email { color: #7f8c8d; font-size: 14px; }
-        .document-title { font-weight: bold; color: #2c3e50; }
-        .document-meta { color: #7f8c8d; font-size: 14px; }
-        .empty { text-align: center; color: #7f8c8d; padding: 30px; }
-        .flash-messages { list-style: none; padding: 0; margin-bottom: 20px; }
-        .flash-messages li { padding: 10px; margin-bottom: 10px; border-radius: 5px; text-align: center; }
-        .flash-error { background-color: #fadbd8; color: #c0392b; }
-        .flash-success { background-color: #d5f5e3; color: #27ae60; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div>
-                <h1>{{ classroom.name }}</h1>
-                <div style="color: #7f8c8d;">Subject: {{ classroom.subject }} | Code: <span class="classroom-code">{{ classroom.code }}</span></div>
-            </div>
-            <div>
-                <a href="{{ url_for('teacher_classrooms') }}" class="btn btn-secondary">← Back</a>
-            </div>
+{% extends "base.html" %}
+
+{% block title %}{{ classroom.name }} - SmartStudy AI{% endblock %}
+
+{% block navbar %}
+<div class="topbar-wrap">
+    <nav class="topbar">
+        <a href="{{ url_for('teacher_dashboard') }}" class="brand">
+            <span class="brand-mark">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            </span>
+            <span>SmartStudy AI</span>
+        </a>
+        <div class="topbar-actions">
+            <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm">+ Upload Document</a>
+            <a href="{{ url_for('teacher_classrooms') }}" class="btn btn-secondary btn-sm">&larr; Back</a>
         </div>
+    </nav>
+</div>
+{% endblock %}
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="flash-messages">
-                    {% for category, message in messages %}
-                        <li class="flash-{{ category }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
+{% block content %}
+<main class="page-shell">
+    <header class="page-header">
+        <div>
+            <span class="page-eyebrow">{{ classroom.subject }}</span>
+            <h1 class="page-title">{{ classroom.name }}</h1>
+            <p class="page-subtitle">Share code with students: <span class="code-chip" style="padding: 3px 10px; font-size: 13px;">{{ classroom.code }}</span></p>
+        </div>
+    </header>
 
-        <div class="classroom-info">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul class="flash-list">
+                {% for category, message in messages %}
+                    <li class="flash-item flash-{{ category }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    <section class="card-3d section-card">
+        <div class="section-header">
             <h3>Classroom Details</h3>
-            <p><strong>Subject:</strong> {{ classroom.subject }}</p>
-            <p><strong>Classroom Code:</strong> <span class="classroom-code">{{ classroom.code }}</span> <small style="color: #7f8c8d;">(Share this with students)</small></p>
-            <p><strong>Created:</strong> {{ classroom.created_at.strftime('%d %b %Y at %I:%M %p') }}</p>
-            {% if classroom.description %}
-                <p><strong>Description:</strong> {{ classroom.description }}</p>
-            {% endif %}
+            <span class="badge badge-indigo">Created {{ classroom.created_at.strftime('%d %b %Y') }}</span>
         </div>
+        <div class="item-meta" style="gap: 24px; color: var(--text-secondary);">
+            <div><strong>Subject:</strong> {{ classroom.subject }}</div>
+            <div><strong>Invite Code:</strong> <span class="code-chip" style="padding: 2px 8px; font-size: 13px;">{{ classroom.code }}</span></div>
+        </div>
+        {% if classroom.description %}
+            <p style="margin: 14px 0 0 0; font-size: 14px; color: var(--text-secondary);">{{ classroom.description }}</p>
+        {% endif %}
+    </section>
 
-        <!-- Students Section -->
-        <div class="section">
-            <h3>👥 Students ({{ members|length }})</h3>
-            {% if members %}
-                <ul class="student-list">
-                    {% for member in members %}
-                        <li class="student-item">
-                            <div>
-                                <div class="student-name">{{ member.student.name }}</div>
-                                <div class="student-email">{{ member.student.email }} • Joined: {{ member.joined_at.strftime('%d %b %Y') }}</div>
-                            </div>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <div class="empty">No students joined yet. Share the classroom code with your students!</div>
-            {% endif %}
+    <section class="card-3d section-card">
+        <div class="section-header">
+            <h3>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--teal)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Students ({{ members|length }})
+            </h3>
         </div>
+        {% if members %}
+            <ul class="item-list">
+                {% for member in members %}
+                    <li class="item-row">
+                        <div>
+                            <div class="item-title">{{ member.student.name }}</div>
+                            <div class="item-meta">{{ member.student.email }} &bull; Joined {{ member.joined_at.strftime('%d %b %Y') }}</div>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty-state" style="padding: 28px 16px;">No students joined yet. Share the classroom code with your students!</div>
+        {% endif %}
+    </section>
 
-        <!-- Documents Section -->
-        <div class="section">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
-                <h3 style="margin: 0;">📚 Uploaded Materials ({{ documents|length }})</h3>
-                <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn">+ Upload Document</a>
-            </div>
-            {% if documents %}
-                <ul class="document-list">
-                    {% for doc in documents %}
-                        <li class="document-item">
-                            <div>
-                                <div class="document-title">{{ doc.title }}</div>
-                                <div class="document-meta">Uploaded: {{ doc.uploaded_at.strftime('%d %b %Y') }} {% if doc.description %}| {{ doc.description }}{% endif %}</div>
-                            </div>
-                            <div style="display: flex; gap: 10px;">
-                                <a href="{{ url_for('view_document', document_id=doc.id) }}" class="btn" style="padding: 6px 12px; font-size: 13px;">View</a>
-                                <form method="POST" action="{{ url_for('delete_document', document_id=doc.id) }}" style="display: inline;" onsubmit="return confirm('Delete this document?');">
-                                    <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 13px;">Delete</button>
-                                </form>
-                            </div>
-                        </li>
-                    {% endfor %}
-                </ul>
-            {% else %}
-                <div class="empty">No documents uploaded yet.</div>
-            {% endif %}
+    <section class="card-3d section-card">
+        <div class="section-header">
+            <h3>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                Uploaded Materials ({{ documents|length }})
+            </h3>
+            <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm">+ Upload Document</a>
         </div>
-    </div>
-</body>
-</html>
+        {% if documents %}
+            <ul class="item-list">
+                {% for doc in documents %}
+                    <li class="item-row">
+                        <div>
+                            <div class="item-title">{{ doc.title }}</div>
+                            <div class="item-meta">Uploaded {{ doc.uploaded_at.strftime('%d %b %Y') }}{% if doc.description %} &bull; {{ doc.description }}{% endif %}</div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <a href="{{ url_for('view_document', document_id=doc.id) }}" class="btn btn-secondary btn-sm">View</a>
+                            <form method="POST" action="{{ url_for('delete_document', document_id=doc.id) }}" style="display: inline;" onsubmit="return confirm('Delete this document?');">
+                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="empty-state" style="padding: 28px 16px;">No documents uploaded yet.</div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

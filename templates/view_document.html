@@ -1,414 +1,732 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ document.title }} - SmartStudy AI</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #f4f6f9; height: 100vh; display: flex; flex-direction: column; }
-        .header { background: white; padding: 15px 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-        .header h2 { margin: 0; color: #2c3e50; font-size: 18px; }
-        .header-info { color: #7f8c8d; font-size: 13px; }
-        .btn { padding: 8px 16px; background-color: #3498db; color: white; border: none; border-radius: 5px; text-decoration: none; font-size: 14px; cursor: pointer; }
-        .btn:hover { background-color: #2980b9; }
-        .btn-secondary { background-color: #95a5a6; }
-        .btn-ai { background-color: #9b59b6; }
-        .btn-ai:hover { background-color: #8e44ad; }
-        .btn-green { background-color: #27ae60; }
-        .btn-green:hover { background-color: #229954; }
+{% extends "base.html" %}
 
-        .main-content { display: flex; flex: 1; overflow: hidden; }
+{% block title %}{{ document.title }} - SmartStudy AI{% endblock %}
 
-        /* PDF Viewer Side */
-        #pdf-container { flex: 1; overflow: hidden; min-width: 0; }
-        #pdf-viewer { width: 100%; height: 100%; border: none; background: white; }
+{% block extra_head %}
+<style>
+    body.viewer-body {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
 
-        /* AI Sidebar */
-        .ai-sidebar { width: 380px; background: white; border-left: 1px solid #e1e8ed; display: flex; flex-direction: column; min-width: 320px; max-width: 450px; }
-        .sidebar-header { padding: 15px 20px; border-bottom: 1px solid #e1e8ed; background: #f8f9fa; }
-        .sidebar-header h3 { margin: 0 0 10px 0; color: #2c3e50; font-size: 16px; }
-        .tab-buttons { display: flex; gap: 5px; }
-        .tab-btn { flex: 1; padding: 8px 12px; background: #ecf0f1; border: none; border-radius: 5px; font-size: 13px; cursor: pointer; transition: all 0.2s; }
-        .tab-btn.active { background: #9b59b6; color: white; }
-        .tab-btn:hover:not(.active) { background: #d5dbdb; }
+    .viewer-topbar {
+        background: var(--surface-strong);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border-bottom: 1px solid var(--border-line);
+        padding: 12px 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+        box-shadow: 0 4px 18px -8px rgba(15, 23, 42, 0.08);
+        z-index: 20;
+    }
 
-        .tab-content { flex: 1; overflow-y: auto; padding: 15px; display: none; }
-        .tab-content.active { display: block; }
+    .viewer-doc-meta {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
 
-        /* Summarize Tab */
-        .summary-content { line-height: 1.6; color: #34495e; }
-        .summary-content h4 { color: #2c3e50; margin: 15px 0 8px 0; font-size: 14px; }
-        .summary-content ul { margin: 5px 0; padding-left: 20px; }
-        .summary-content li { margin: 4px 0; font-size: 13px; }
-        .loading { text-align: center; color: #7f8c8d; padding: 40px 20px; }
-        .spinner { border: 3px solid #ecf0f1; border-top: 3px solid #9b59b6; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; margin: 0 auto 10px; }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .error-msg { color: #e74c3c; text-align: center; padding: 20px; font-size: 13px; }
+    .viewer-doc-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 46vw;
+    }
 
-        /* Chat Tab */
-        .chat-messages { max-height: 300px; overflow-y: auto; margin-bottom: 15px; padding-right: 5px; }
-        .message { margin-bottom: 15px; animation: fadeIn 0.3s; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        .message.user { text-align: right; }
-        .message.ai { text-align: left; }
-        .message-bubble { display: inline-block; max-width: 85%; padding: 10px 14px; border-radius: 18px; font-size: 13px; line-height: 1.5; }
-        .message.user .message-bubble { background: #9b59b6; color: white; border-bottom-right-radius: 4px; }
-        .message.ai .message-bubble { background: #ecf0f1; color: #2c3e50; border-bottom-left-radius: 4px; }
-        .message-time { font-size: 10px; color: #95a5a6; margin-top: 4px; }
-        .chat-input-area { display: flex; gap: 8px; border-top: 1px solid #e1e8ed; padding-top: 15px; }
-        .chat-input-area input { flex: 1; padding: 10px 14px; border: 1px solid #d5dbdb; border-radius: 20px; font-size: 13px; outline: none; }
-        .chat-input-area input:focus { border-color: #9b59b6; }
-        .chat-input-area button { padding: 10px 18px; background: #9b59b6; color: white; border: none; border-radius: 20px; font-size: 13px; cursor: pointer; }
-        .chat-input-area button:hover { background: #8e44ad; }
-        .chat-input-area button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .viewer-doc-sub {
+        font-size: 12.5px;
+        color: var(--text-muted);
+    }
 
-        /* Test Tab */
-        .test-container { }
-        .test-question { background: #f8f9fa; border-radius: 8px; padding: 15px; margin-bottom: 15px; border: 1px solid #e1e8ed; }
-        .test-question h4 { margin: 0 0 12px 0; color: #2c3e50; font-size: 14px; }
-        .option { display: block; padding: 10px 12px; margin: 6px 0; background: white; border: 2px solid #e1e8ed; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
-        .option:hover { border-color: #9b59b6; background: #faf8fc; }
-        .option.selected { border-color: #9b59b6; background: #faf8fc; }
-        .option.correct { border-color: #27ae60; background: #eafaf1; }
-        .option.incorrect { border-color: #e74c3c; background: #fdf2f2; }
-        .option-label { font-weight: bold; color: #9b59b6; margin-right: 8px; }
-        .explanation { margin-top: 10px; padding: 10px; background: #fff8e1; border-radius: 6px; font-size: 12px; color: #856404; display: none; }
-        .test-actions { display: flex; gap: 10px; padding-top: 15px; border-top: 1px solid #e1e8ed; }
-        .test-actions button { flex: 1; padding: 10px; border: none; border-radius: 5px; font-size: 13px; cursor: pointer; }
-        .btn-submit { background: #27ae60; color: white; }
-        .btn-submit:hover { background: #229954; }
-        .btn-submit:disabled { background: #bdc3c7; }
-        .btn-reset { background: #95a5a6; color: white; }
-        .btn-reset:hover { background: #7f8c8d; }
-        .test-result { text-align: center; padding: 20px; }
-        .score { font-size: 28px; font-weight: bold; color: #2c3e50; }
-        .score.pass { color: #27ae60; }
-        .score.fail { color: #e74c3c; }
+    .viewer-workspace {
+        flex: 1;
+        display: flex;
+        gap: 16px;
+        padding: 16px;
+        min-height: 0;
+        overflow: hidden;
+    }
 
-        /* Mobile responsive */
-        @media (max-width: 900px) {
-            .main-content { flex-direction: column; }
-            .ai-sidebar { width: 100%; max-width: 100%; min-width: 0; border-left: none; border-top: 1px solid #e1e8ed; max-height: 50vh; }
-            #pdf-container { height: 50vh; }
+    /* 3D Framed PDF Stage */
+    #pdf-container {
+        flex: 1;
+        min-width: 0;
+        background: #ffffff;
+        border-radius: 18px;
+        border: 1px solid var(--border-line);
+        box-shadow: var(--shadow-card);
+        overflow: hidden;
+        display: flex;
+    }
+
+    #pdf-viewer {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: #ffffff;
+    }
+
+    /* 3D Glass AI Sidebar */
+    .ai-sidebar {
+        width: 400px;
+        min-width: 330px;
+        max-width: 460px;
+        background: var(--surface-strong);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--border-line);
+        border-radius: 18px;
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .sidebar-header {
+        padding: 16px 18px 14px;
+        border-bottom: 1px solid var(--border-line);
+        background: rgba(248, 250, 252, 0.7);
+    }
+
+    .sidebar-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+    }
+
+    .sidebar-title-row h3 {
+        margin: 0;
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Segmented 3D Tab Switcher */
+    .tab-buttons {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        background: var(--surface-muted);
+        padding: 4px;
+        border-radius: 12px;
+        border: 1px solid var(--border-line);
+    }
+
+    .tab-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 10px;
+        background: transparent;
+        border: none;
+        border-radius: 9px;
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: all 0.2s var(--ease-out);
+    }
+
+    .tab-btn:hover:not(.active) {
+        color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+        background: #ffffff;
+        color: var(--accent);
+        box-shadow:
+            0 2px 6px rgba(15, 23, 42, 0.08),
+            0 1px 0 rgba(15, 23, 42, 0.05);
+    }
+
+    .tab-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 18px;
+        display: none;
+    }
+
+    .tab-content.active {
+        display: flex;
+        flex-direction: column;
+    }
+
+    /* Summarize Tab */
+    .summary-content {
+        line-height: 1.65;
+        color: var(--text-secondary);
+        font-size: 13.5px;
+    }
+
+    .summary-content h4 {
+        color: var(--text-primary);
+        margin: 16px 0 8px 0;
+        font-size: 14px;
+    }
+
+    .summary-content ul {
+        margin: 6px 0;
+        padding-left: 18px;
+    }
+
+    .summary-content li {
+        margin: 5px 0;
+    }
+
+    .loading {
+        text-align: center;
+        color: var(--text-muted);
+        padding: 44px 16px;
+        font-size: 13.5px;
+    }
+
+    .spinner {
+        border: 3px solid var(--surface-muted);
+        border-top: 3px solid var(--accent);
+        border-radius: 50%;
+        width: 28px;
+        height: 28px;
+        animation: spin 0.9s linear infinite;
+        margin: 0 auto 12px;
+    }
+
+    @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+    }
+
+    .error-msg {
+        background: var(--danger-soft);
+        color: var(--danger-hover);
+        border-radius: 12px;
+        padding: 14px;
+        text-align: center;
+        font-size: 13px;
+    }
+
+    /* Chat Tab */
+    .chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        margin-bottom: 14px;
+        padding-right: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .message {
+        display: flex;
+        flex-direction: column;
+        animation: fadeIn 0.25s var(--ease-out);
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { align-items: flex-end; }
+    .message.ai { align-items: flex-start; }
+
+    .message-bubble {
+        max-width: 86%;
+        padding: 10px 14px;
+        border-radius: 16px;
+        font-size: 13.5px;
+        line-height: 1.5;
+    }
+
+    .message.user .message-bubble {
+        background: linear-gradient(145deg, #5b54f0, var(--accent));
+        color: #ffffff;
+        border-bottom-right-radius: 4px;
+        box-shadow: 0 6px 14px -6px var(--accent-glow);
+    }
+
+    .message.ai .message-bubble {
+        background: var(--surface-subtle);
+        color: var(--text-primary);
+        border: 1px solid var(--border-line);
+        border-bottom-left-radius: 4px;
+    }
+
+    .message-time {
+        font-size: 10.5px;
+        color: var(--text-muted);
+        margin-top: 4px;
+        padding: 0 4px;
+    }
+
+    .chat-input-area {
+        display: flex;
+        gap: 8px;
+        border-top: 1px solid var(--border-line);
+        padding-top: 12px;
+    }
+
+    .chat-input-area input {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid var(--border-strong);
+        border-radius: 12px;
+        font-family: var(--font-sans);
+        font-size: 13.5px;
+        outline: none;
+        background: #ffffff;
+    }
+
+    .chat-input-area input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+    }
+
+    /* Test Tab */
+    .test-question {
+        background: var(--surface-subtle);
+        border-radius: 14px;
+        padding: 15px;
+        margin-bottom: 14px;
+        border: 1px solid var(--border-line);
+    }
+
+    .test-question h4 {
+        margin: 0 0 12px 0;
+        color: var(--text-primary);
+        font-size: 13.5px;
+        line-height: 1.45;
+    }
+
+    .option {
+        display: block;
+        padding: 10px 12px;
+        margin: 7px 0;
+        background: #ffffff;
+        border: 1.5px solid var(--border-line);
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.18s var(--ease-out);
+        box-shadow: 0 2px 0 rgba(15, 23, 42, 0.04);
+    }
+
+    .option:hover {
+        border-color: var(--accent);
+        transform: translateY(-1px);
+    }
+
+    .option.selected {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .option.correct {
+        border-color: var(--teal);
+        background: var(--teal-soft);
+    }
+
+    .option.incorrect {
+        border-color: var(--danger);
+        background: var(--danger-soft);
+    }
+
+    .option-label {
+        font-weight: 700;
+        color: var(--accent);
+        margin-right: 6px;
+    }
+
+    .explanation {
+        margin-top: 10px;
+        padding: 10px 12px;
+        background: var(--amber-soft);
+        border-radius: 9px;
+        font-size: 12.5px;
+        color: var(--amber-text);
+        display: none;
+    }
+
+    .test-actions {
+        display: flex;
+        gap: 10px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border-line);
+    }
+
+    .test-result {
+        text-align: center;
+        padding: 24px 12px;
+    }
+
+    .score {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+    }
+
+    .score.pass { color: var(--teal); }
+    .score.fail { color: var(--danger); }
+
+    @media (max-width: 920px) {
+        body.viewer-body {
+            height: auto;
+            min-height: 100vh;
+            overflow: auto;
         }
-    </style>
-</head>
-<body>
-    <div class="header">
-        <div>
-            <h2>📄 {{ document.title }}</h2>
-            <div class="header-info">{{ document.classroom.name }} | {{ document.classroom.subject }} | Uploaded: {{ document.uploaded_at.strftime('%d %b %Y') }}</div>
-        </div>
-        <div>
-            <a href="{{ document.file_url }}" target="_blank" class="btn">Open in New Tab</a>
-            <a href="{{ request.referrer or url_for('home') }}" class="btn btn-secondary">Back</a>
+        .viewer-workspace {
+            flex-direction: column;
+            overflow: visible;
+        }
+        #pdf-container {
+            height: 55vh;
+        }
+        .ai-sidebar {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            min-height: 460px;
+        }
+        .viewer-doc-title {
+            max-width: 72vw;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block body_class %}viewer-body{% endblock %}
+
+{% block content %}
+<header class="viewer-topbar">
+    <div class="viewer-doc-meta">
+        <a href="{{ request.referrer or url_for('home') }}" class="btn btn-secondary btn-sm">&larr; Back</a>
+        <div style="min-width: 0;">
+            <h2 class="viewer-doc-title">{{ document.title }}</h2>
+            <div class="viewer-doc-sub">{{ document.classroom.name }} &bull; {{ document.classroom.subject }} &bull; {{ document.uploaded_at.strftime('%d %b %Y') }}</div>
         </div>
     </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <a href="{{ document.file_url }}" target="_blank" class="btn btn-primary btn-sm">Open in New Tab</a>
+    </div>
+</header>
 
-    <div class="main-content">
-        <!-- PDF Viewer -->
-        <div id="pdf-container">
-            <iframe id="pdf-viewer" src="{{ document.file_url }}#toolbar=1&navpanes=0&scrollbar=1"></iframe>
-        </div>
-
-        <!-- AI Sidebar -->
-        <div class="ai-sidebar">
-            <div class="sidebar-header">
-                <h3>🤖 AI Study Assistant</h3>
-                <div class="tab-buttons">
-                    <button class="tab-btn active" onclick="switchTab('summarize')">📝 Summarize</button>
-                    <button class="tab-btn" onclick="switchTab('chat')">💬 Chat</button>
-                    <button class="tab-btn" onclick="switchTab('test')">📝 Test</button>
-                </div>
-            </div>
-
-            <!-- Summarize Tab -->
-            <div id="tab-summarize" class="tab-content active">
-                <div id="summarize-content">
-                    <div class="loading" id="summarize-loading">
-                        <div class="spinner"></div>
-                        <p>Generating summary...</p>
-                    </div>
-                    <div id="summarize-result" class="summary-content" style="display: none;"></div>
-                    <div id="summarize-error" class="error-msg" style="display: none;"></div>
-                    <button class="btn btn-ai" style="width: 100%; margin-top: 15px; display: none;" id="summarize-btn" onclick="generateSummary()">Generate Summary</button>
-                </div>
-            </div>
-
-            <!-- Chat Tab -->
-            <div id="tab-chat" class="tab-content">
-                <div class="chat-messages" id="chat-messages">
-                    <div class="message ai">
-                        <div class="message-bubble">Hi! I've read this document. Ask me anything about its content! 📚</div>
-                        <div class="message-time">Just now</div>
-                    </div>
-                </div>
-                <div class="chat-input-area">
-                    <input type="text" id="chat-input" placeholder="Ask a question about this document..." onkeypress="if(event.key==='Enter') sendQuestion()">
-                    <button onclick="sendQuestion()" id="chat-send-btn">Send</button>
-                </div>
-            </div>
-
-            <!-- Test Tab -->
-            <div id="tab-test" class="tab-content">
-                <div id="test-content">
-                    <div class="loading" id="test-loading" style="display: none;">
-                        <div class="spinner"></div>
-                        <p>Generating practice test...</p>
-                    </div>
-                    <div id="test-questions" style="display: none;"></div>
-                    <div id="test-result" class="test-result" style="display: none;"></div>
-                    <div id="test-error" class="error-msg" style="display: none;"></div>
-                    <div class="test-actions" id="test-actions" style="display: none;">
-                        <button class="btn btn-submit" onclick="submitTest()">Submit Test</button>
-                        <button class="btn btn-reset" onclick="resetTest()">Retake</button>
-                    </div>
-                    <button class="btn btn-green" style="width: 100%;" id="generate-test-btn" onclick="generateTest()">Generate Practice Test</button>
-                </div>
-            </div>
-        </div>
+<div class="viewer-workspace">
+    <!-- PDF Viewer -->
+    <div id="pdf-container">
+        <iframe id="pdf-viewer" src="{{ document.file_url }}#toolbar=1&navpanes=0&scrollbar=1"></iframe>
     </div>
 
-    <script>
-        const documentId = {{ document.id }};
+    <!-- AI Sidebar -->
+    <aside class="ai-sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-title-row">
+                <h3>
+                    <span class="badge badge-indigo">AI</span>
+                    Study Assistant
+                </h3>
+            </div>
+            <div class="tab-buttons">
+                <button type="button" class="tab-btn active" data-tab="summarize" onclick="switchTab('summarize', this)">Summarize</button>
+                <button type="button" class="tab-btn" data-tab="chat" onclick="switchTab('chat', this)">Chat</button>
+                <button type="button" class="tab-btn" data-tab="test" onclick="switchTab('test', this)">Test</button>
+            </div>
+        </div>
 
-        // Tab switching
-        function switchTab(tabName) {
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        <!-- Summarize Tab -->
+        <div id="tab-summarize" class="tab-content active">
+            <div id="summarize-content">
+                <div class="loading" id="summarize-loading">
+                    <div class="spinner"></div>
+                    <p style="margin: 0;">Generating summary...</p>
+                </div>
+                <div id="summarize-result" class="summary-content" style="display: none;"></div>
+                <div id="summarize-error" class="error-msg" style="display: none;"></div>
+                <button type="button" class="btn btn-primary btn-block" style="margin-top: 14px; display: none;" id="summarize-btn" onclick="generateSummary()">Generate Summary</button>
+            </div>
+        </div>
 
-            event.target.classList.add('active');
-            document.getElementById('tab-' + tabName).classList.add('active');
-        }
+        <!-- Chat Tab -->
+        <div id="tab-chat" class="tab-content">
+            <div class="chat-messages" id="chat-messages">
+                <div class="message ai">
+                    <div class="message-bubble">Hi! I've read this document. Ask me anything about its content.</div>
+                    <div class="message-time">Just now</div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Ask a question about this PDF..." onkeypress="if(event.key==='Enter') sendQuestion()">
+                <button type="button" class="btn btn-primary btn-sm" onclick="sendQuestion()" id="chat-send-btn">Send</button>
+            </div>
+        </div>
 
-        // Summarize
-        function generateSummary() {
-            const loading = document.getElementById('summarize-loading');
-            const result = document.getElementById('summarize-result');
-            const error = document.getElementById('summarize-error');
-            const btn = document.getElementById('summarize-btn');
+        <!-- Test Tab -->
+        <div id="tab-test" class="tab-content">
+            <div id="test-content">
+                <div class="loading" id="test-loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p style="margin: 0;">Generating practice test...</p>
+                </div>
+                <div id="test-questions" style="display: none;"></div>
+                <div id="test-result" class="test-result" style="display: none;"></div>
+                <div id="test-error" class="error-msg" style="display: none;"></div>
+                <div class="test-actions" id="test-actions" style="display: none;">
+                    <button type="button" class="btn btn-teal" style="flex: 1;" onclick="submitTest()">Submit Test</button>
+                    <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="resetTest()">Retake</button>
+                </div>
+                <button type="button" class="btn btn-teal btn-block" id="generate-test-btn" onclick="generateTest()">Generate Practice Test</button>
+            </div>
+        </div>
+    </aside>
+</div>
+{% endblock %}
 
-            loading.style.display = 'block';
-            result.style.display = 'none';
-            error.style.display = 'none';
-            btn.style.display = 'none';
+{% block extra_scripts %}
+<script>
+    const documentId = {{ document.id }};
 
-            fetch(`/document/${documentId}/summarize`)
-                .then(res => res.json())
-                .then(data => {
-                    loading.style.display = 'none';
-                    if (data.error) {
-                        error.textContent = data.error;
-                        error.style.display = 'block';
-                        btn.style.display = 'block';
-                    } else {
-                        result.innerHTML = formatSummary(data.summary);
-                        result.style.display = 'block';
-                    }
-                })
-                .catch(err => {
-                    loading.style.display = 'none';
-                    error.textContent = 'Failed to generate summary. Please try again.';
-                    error.style.display = 'block';
-                    btn.style.display = 'block';
-                });
-        }
+    function switchTab(tabName, buttonEl) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
 
-        function formatSummary(text) {
-            // Convert markdown-like formatting to HTML
-            return text
-                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                .replace(/\*(.*?)\*/g, '<em>$1</em>')
-                .replace(/^### (.*$)/gm, '<h4>$1</h4>')
-                .replace(/^## (.*$)/gm, '<h4>$1</h4>')
-                .replace(/^# (.*$)/gm, '<h4>$1</h4>')
-                .replace(/^- (.*$)/gm, '<li>$1</li>')
-                .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
-                .replace(/\n/g, '<br>');
-        }
+        const activeBtn = buttonEl || document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+        if (activeBtn) activeBtn.classList.add('active');
+        document.getElementById('tab-' + tabName).classList.add('active');
+    }
 
-        // Chat
-        function sendQuestion() {
-            const input = document.getElementById('chat-input');
-            const question = input.value.trim();
-            if (!question) return;
+    function generateSummary() {
+        const loading = document.getElementById('summarize-loading');
+        const result = document.getElementById('summarize-result');
+        const error = document.getElementById('summarize-error');
+        const btn = document.getElementById('summarize-btn');
 
-            const messages = document.getElementById('chat-messages');
-            const sendBtn = document.getElementById('chat-send-btn');
+        loading.style.display = 'block';
+        result.style.display = 'none';
+        error.style.display = 'none';
+        btn.style.display = 'none';
 
-            // Add user message
-            addMessage(question, 'user');
-            input.value = '';
-            sendBtn.disabled = true;
-            sendBtn.textContent = '...';
-
-            // Send to API
-            fetch(`/document/${documentId}/ask`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ question: question })
-            })
+        fetch(`/document/${documentId}/summarize`)
             .then(res => res.json())
             .then(data => {
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'Send';
+                loading.style.display = 'none';
                 if (data.error) {
-                    addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
-                } else {
-                    addMessage(data.answer, 'ai');
-                }
-            })
-            .catch(err => {
-                sendBtn.disabled = false;
-                sendBtn.textContent = 'Send';
-                addMessage('Failed to get response. Please try again.', 'ai');
-            });
-        }
-
-        function addMessage(text, sender) {
-            const messages = document.getElementById('chat-messages');
-            const div = document.createElement('div');
-            div.className = 'message ' + sender;
-            const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-            div.innerHTML = `
-                <div class="message-bubble">${escapeHtml(text)}</div>
-                <div class="message-time">${time}</div>
-            `;
-            messages.appendChild(div);
-            messages.scrollTop = messages.scrollHeight;
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML.replace(/\n/g, '<br>');
-        }
-
-        // Test
-        let currentTest = null;
-        let userAnswers = {};
-
-        function generateTest() {
-            const loading = document.getElementById('test-loading');
-            const questions = document.getElementById('test-questions');
-            const result = document.getElementById('test-result');
-            const error = document.getElementById('test-error');
-            const btn = document.getElementById('generate-test-btn');
-            const actions = document.getElementById('test-actions');
-
-            loading.style.display = 'block';
-            questions.style.display = 'none';
-            result.style.display = 'none';
-            error.style.display = 'none';
-            btn.style.display = 'none';
-            actions.style.display = 'none';
-
-            fetch(`/document/${documentId}/generate-test`)
-                .then(res => res.json())
-                .then(data => {
-                    loading.style.display = 'none';
-                    if (data.error) {
-                        error.textContent = data.error + (data.raw ? ': ' + data.raw.substring(0, 200) : '');
-                        error.style.display = 'block';
-                        btn.style.display = 'block';
-                    } else if (data.questions) {
-                        currentTest = data.questions;
-                        userAnswers = {};
-                        renderTest(data.questions);
-                        questions.style.display = 'block';
-                        actions.style.display = 'flex';
-                    } else {
-                        error.textContent = 'Unexpected response format';
-                        error.style.display = 'block';
-                        btn.style.display = 'block';
-                    }
-                })
-                .catch(err => {
-                    loading.style.display = 'none';
-                    error.textContent = 'Failed to generate test. Please try again.';
+                    error.textContent = data.error;
                     error.style.display = 'block';
                     btn.style.display = 'block';
-                });
-        }
-
-        function renderTest(questions) {
-            const container = document.getElementById('test-questions');
-            container.innerHTML = questions.map((q, i) => `
-                <div class="test-question" data-qindex="${i}">
-                    <h4>Q${i+1}. ${escapeHtml(q.question)}</h4>
-                    <div class="options">
-                        ${['A','B','C','D'].map(opt => `
-                            <label class="option" data-option="${opt}" onclick="selectOption(${i}, '${opt}')">
-                                <span class="option-label">${opt}.</span> ${escapeHtml(q.options[opt] || '')}
-                            </label>
-                        `).join('')}
-                    </div>
-                    <div class="explanation" id="exp-${i}">${escapeHtml(q.explanation || '')}</div>
-                </div>
-            `).join('');
-        }
-
-        function selectOption(qIndex, option) {
-            if (document.getElementById('test-result').style.display === 'block') return;
-
-            userAnswers[qIndex] = option;
-            const questionDiv = document.querySelector(`[data-qindex="${qIndex}"]`);
-            questionDiv.querySelectorAll('.option').forEach(opt => {
-                opt.classList.remove('selected');
-                if (opt.dataset.option === option) opt.classList.add('selected');
+                } else {
+                    result.innerHTML = formatSummary(data.summary);
+                    result.style.display = 'block';
+                }
+            })
+            .catch(() => {
+                loading.style.display = 'none';
+                error.textContent = 'Failed to generate summary. Please try again.';
+                error.style.display = 'block';
+                btn.style.display = 'block';
             });
-        }
+    }
 
-        function submitTest() {
-            if (!currentTest) return;
+    function formatSummary(text) {
+        return text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/^### (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^## (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^# (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^- (.*$)/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+            .replace(/\n/g, '<br>');
+    }
 
-            let score = 0;
-            currentTest.forEach((q, i) => {
-                const userAns = userAnswers[i];
-                const questionDiv = document.querySelector(`[data-qindex="${i}"]`);
+    function sendQuestion() {
+        const input = document.getElementById('chat-input');
+        const question = input.value.trim();
+        if (!question) return;
 
-                questionDiv.querySelectorAll('.option').forEach(opt => {
-                    opt.style.pointerEvents = 'none';
-                    if (opt.dataset.option === q.correct_answer) {
-                        opt.classList.add('correct');
-                    } else if (opt.dataset.option === userAns && userAns !== q.correct_answer) {
-                        opt.classList.add('incorrect');
-                    }
-                });
+        const sendBtn = document.getElementById('chat-send-btn');
 
-                if (userAns === q.correct_answer) score++;
-                document.getElementById(`exp-${i}`).style.display = 'block';
-            });
+        addMessage(question, 'user');
+        input.value = '';
+        sendBtn.disabled = true;
+        sendBtn.textContent = '...';
 
-            const percentage = Math.round((score / currentTest.length) * 100);
-            const passed = percentage >= 60;
-
-            document.getElementById('test-questions').style.display = 'none';
-            document.getElementById('test-actions').style.display = 'none';
-            document.getElementById('test-result').style.display = 'block';
-            document.getElementById('test-result').innerHTML = `
-                <div class="score ${passed ? 'pass' : 'fail'}">${score}/${currentTest.length} (${percentage}%)</div>
-                <p>${passed ? '🎉 Great job! You passed!' : '📚 Keep studying! You can do better.'}</p>
-            `;
-        }
-
-        function resetTest() {
-            userAnswers = {};
-            document.getElementById('test-result').style.display = 'none';
-            document.getElementById('test-questions').style.display = 'block';
-            document.getElementById('test-actions').style.display = 'flex';
-
-            document.querySelectorAll('.option').forEach(opt => {
-                opt.classList.remove('selected', 'correct', 'incorrect');
-                opt.style.pointerEvents = 'auto';
-            });
-            document.querySelectorAll('.explanation').forEach(exp => exp.style.display = 'none');
-        }
-
-        // Auto-generate summary on load
-        document.addEventListener('DOMContentLoaded', function() {
-            generateSummary();
+        fetch(`/document/${documentId}/ask`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question: question })
+        })
+        .then(res => res.json())
+        .then(data => {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send';
+            if (data.error) {
+                addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+            } else {
+                addMessage(data.answer, 'ai');
+            }
+        })
+        .catch(() => {
+            sendBtn.disabled = false;
+            sendBtn.textContent = 'Send';
+            addMessage('Failed to get response. Please try again.', 'ai');
         });
-    </script>
-</body>
-</html>
+    }
+
+    function addMessage(text, sender) {
+        const messages = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.className = 'message ' + sender;
+        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        div.innerHTML = `
+            <div class="message-bubble">${escapeHtml(text)}</div>
+            <div class="message-time">${time}</div>
+        `;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML.replace(/\n/g, '<br>');
+    }
+
+    let currentTest = null;
+    let userAnswers = {};
+
+    function generateTest() {
+        const loading = document.getElementById('test-loading');
+        const questions = document.getElementById('test-questions');
+        const result = document.getElementById('test-result');
+        const error = document.getElementById('test-error');
+        const btn = document.getElementById('generate-test-btn');
+        const actions = document.getElementById('test-actions');
+
+        loading.style.display = 'block';
+        questions.style.display = 'none';
+        result.style.display = 'none';
+        error.style.display = 'none';
+        btn.style.display = 'none';
+        actions.style.display = 'none';
+
+        fetch(`/document/${documentId}/generate-test`)
+            .then(res => res.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.error) {
+                    error.textContent = data.error + (data.raw ? ': ' + data.raw.substring(0, 200) : '');
+                    error.style.display = 'block';
+                    btn.style.display = 'block';
+                } else if (data.questions) {
+                    currentTest = data.questions;
+                    userAnswers = {};
+                    renderTest(data.questions);
+                    questions.style.display = 'block';
+                    actions.style.display = 'flex';
+                } else {
+                    error.textContent = 'Unexpected response format';
+                    error.style.display = 'block';
+                    btn.style.display = 'block';
+                }
+            })
+            .catch(() => {
+                loading.style.display = 'none';
+                error.textContent = 'Failed to generate test. Please try again.';
+                error.style.display = 'block';
+                btn.style.display = 'block';
+            });
+    }
+
+    function renderTest(questions) {
+        const container = document.getElementById('test-questions');
+        container.innerHTML = questions.map((q, i) => `
+            <div class="test-question" data-qindex="${i}">
+                <h4>Q${i+1}. ${escapeHtml(q.question)}</h4>
+                <div class="options">
+                    ${['A','B','C','D'].map(opt => `
+                        <label class="option" data-option="${opt}" onclick="selectOption(${i}, '${opt}')">
+                            <span class="option-label">${opt}.</span> ${escapeHtml(q.options[opt] || '')}
+                        </label>
+                    `).join('')}
+                </div>
+                <div class="explanation" id="exp-${i}">${escapeHtml(q.explanation || '')}</div>
+            </div>
+        `).join('');
+    }
+
+    function selectOption(qIndex, option) {
+        if (document.getElementById('test-result').style.display === 'block') return;
+
+        userAnswers[qIndex] = option;
+        const questionDiv = document.querySelector(`[data-qindex="${qIndex}"]`);
+        questionDiv.querySelectorAll('.option').forEach(opt => {
+            opt.classList.remove('selected');
+            if (opt.dataset.option === option) opt.classList.add('selected');
+        });
+    }
+
+    function submitTest() {
+        if (!currentTest) return;
+
+        let score = 0;
+        currentTest.forEach((q, i) => {
+            const userAns = userAnswers[i];
+            const questionDiv = document.querySelector(`[data-qindex="${i}"]`);
+
+            questionDiv.querySelectorAll('.option').forEach(opt => {
+                opt.style.pointerEvents = 'none';
+                if (opt.dataset.option === q.correct_answer) {
+                    opt.classList.add('correct');
+                } else if (opt.dataset.option === userAns && userAns !== q.correct_answer) {
+                    opt.classList.add('incorrect');
+                }
+            });
+
+            if (userAns === q.correct_answer) score++;
+            document.getElementById(`exp-${i}`).style.display = 'block';
+        });
+
+        const percentage = Math.round((score / currentTest.length) * 100);
+        const passed = percentage >= 60;
+
+        document.getElementById('test-questions').style.display = 'none';
+        document.getElementById('test-actions').style.display = 'none';
+        document.getElementById('test-result').style.display = 'block';
+        document.getElementById('test-result').innerHTML = `
+            <div class="score ${passed ? 'pass' : 'fail'}">${score}/${currentTest.length} (${percentage}%)</div>
+            <p style="margin: 10px 0 18px;">${passed ? 'Great job! You passed.' : 'Keep studying — you can do better!'}</p>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetTest()">Review / Retake</button>
+        `;
+    }
+
+    function resetTest() {
+        userAnswers = {};
+        document.getElementById('test-result').style.display = 'none';
+        document.getElementById('test-questions').style.display = 'block';
+        document.getElementById('test-actions').style.display = 'flex';
+
+        document.querySelectorAll('.option').forEach(opt => {
+            opt.classList.remove('selected', 'correct', 'incorrect');
+            opt.style.pointerEvents = 'auto';
+        });
+        document.querySelectorAll('.explanation').forEach(exp => exp.style.display = 'none');
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        generateSummary();
+    });
+</script>
+{% endblock %}
