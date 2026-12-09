@@ -16,7 +16,7 @@ load_dotenv()
 
 # Configure Gemini
 genai.configure(api_key=os.getenv('GEMINI_API_KEY'))
-gemini_model = genai.GenerativeModel('gemini-3.5-flash')
+gemini_model = genai.GenerativeModel('gemini-3.5-flash-lite')
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'mysecretkey')
@@ -141,13 +141,32 @@ def student_dashboard():
                           memberships=memberships,
                           total_documents=total_documents)
 
+def _get_teacher_classroom_stats(teacher_id):
+    """Return classrooms, total enrolled students, and total uploaded documents for a teacher."""
+    classrooms = Classroom.query.filter_by(teacher_id=teacher_id).all()
+    total_students = 0
+    total_documents = 0
+    for c in classrooms:
+        total_students += ClassroomMember.query.filter_by(classroom_id=c.id).count()
+        total_documents += Document.query.filter_by(classroom_id=c.id).count()
+    return classrooms, total_students, total_documents
+
 @app.route("/teacher/dashboard")
 @login_required
 def teacher_dashboard():
     if current_user.role != "teacher":
         flash("Access denied. Teachers only.", "error")
         return redirect(url_for("home"))
-    return render_template("teacher_dashboard.html", user=current_user)
+
+    classrooms, total_students, total_documents = _get_teacher_classroom_stats(current_user.id)
+
+    return render_template(
+        "teacher_dashboard.html",
+        user=current_user,
+        classrooms=classrooms,
+        total_students=total_students,
+        total_documents=total_documents,
+    )
 
 @app.route("/teacher/classroom/create", methods=["GET", "POST"])
 @login_required
@@ -189,14 +208,7 @@ def teacher_classrooms():
         flash("Access denied.", "error")
         return redirect(url_for("home"))
 
-    classrooms =Classroom.query.filter_by(teacher_id=current_user.id).all()
-
-    # Calculate stats
-    total_students = 0
-    total_documents = 0
-    for c in classrooms:
-        total_students += ClassroomMember.query.filter_by(classroom_id=c.id).count()
-        total_documents += Document.query.filter_by(classroom_id=c.id).count()
+    classrooms, total_students, total_documents = _get_teacher_classroom_stats(current_user.id)
 
     return render_template("teacher_classrooms.html",
                           classrooms=classrooms,

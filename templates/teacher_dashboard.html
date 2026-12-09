@@ -43,7 +43,7 @@
     <section class="stats-row">
         <div class="card-3d tilt-card is-interactive stat-card">
             <div class="depth-pop-sm">
-                <div class="stat-value">{{ (classrooms|length) if classrooms is defined else (user.classrooms_created|length if user.classrooms_created is defined else 0) }}</div>
+                <div class="stat-value">{{ (classrooms|length) if classrooms is defined else (user.owned_classrooms|length if user.owned_classrooms is defined else 0) }}</div>
                 <div class="stat-label">Classrooms Created</div>
             </div>
             <div class="icon-3d icon-indigo" style="margin-bottom: 0;">
@@ -63,7 +63,7 @@
 
         <div class="card-3d tilt-card is-interactive stat-card">
             <div class="depth-pop-sm">
-                <div class="stat-value">{{ total_documents|default(user.documents_uploaded|length if user.documents_uploaded is defined else 0) }}</div>
+                <div class="stat-value">{{ total_documents|default(user.uploaded_documents|length if user.uploaded_documents is defined else 0) }}</div>
                 <div class="stat-label">Documents Uploaded</div>
             </div>
             <div class="icon-3d icon-violet" style="margin-bottom: 0;">
