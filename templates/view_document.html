@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}{{ document.title }} - SmartStudy AI{% endblock %}
+{% block title %}{{ document.title }} — SmartStudyAI{% endblock %}
 
 {% block extra_head %}
 <style>
@@ -9,20 +9,18 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
+        background: var(--bg-canvas);
     }
 
     .viewer-topbar {
-        background: var(--surface-strong);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border-bottom: 1px solid var(--border-line);
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-subtle);
         padding: 12px 22px;
         display: flex;
         justify-content: space-between;
         align-items: center;
         gap: 14px;
         flex-wrap: wrap;
-        box-shadow: 0 4px 18px -8px rgba(15, 23, 42, 0.08);
         z-index: 20;
     }
 
@@ -35,18 +33,25 @@
 
     .viewer-doc-title {
         margin: 0;
-        font-size: 16px;
+        font-size: 15.5px;
         font-weight: 700;
-        color: var(--text-primary);
+        color: var(--text-navy);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        max-width: 46vw;
+        max-width: 40vw;
     }
 
     .viewer-doc-sub {
-        font-size: 12.5px;
+        font-size: 12px;
         color: var(--text-muted);
+    }
+
+    .viewer-actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
     }
 
     .viewer-workspace {
@@ -58,35 +63,44 @@
         overflow: hidden;
     }
 
-    /* 3D Framed PDF Stage */
     #pdf-container {
         flex: 1;
         min-width: 0;
-        background: #ffffff;
-        border-radius: 18px;
-        border: 1px solid var(--border-line);
+        background: var(--bg-surface);
+        border-radius: 20px;
+        border: 1px solid var(--border-subtle);
         box-shadow: var(--shadow-card);
         overflow: hidden;
         display: flex;
+        flex-direction: column;
+    }
+
+    .pdf-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--border-subtle);
+        background: var(--bg-subtle);
+        font-size: 12.5px;
+        flex-wrap: wrap;
     }
 
     #pdf-viewer {
+        flex: 1;
         width: 100%;
-        height: 100%;
         border: none;
         background: #ffffff;
     }
 
-    /* 3D Glass AI Sidebar */
     .ai-sidebar {
-        width: 400px;
-        min-width: 330px;
-        max-width: 460px;
-        background: var(--surface-strong);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        border: 1px solid var(--border-line);
-        border-radius: 18px;
+        width: 430px;
+        min-width: 340px;
+        max-width: 480px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 20px;
         box-shadow: var(--shadow-card);
         display: flex;
         flex-direction: column;
@@ -95,8 +109,7 @@
 
     .sidebar-header {
         padding: 16px 18px 14px;
-        border-bottom: 1px solid var(--border-line);
-        background: rgba(248, 250, 252, 0.7);
+        border-bottom: 1px solid var(--border-subtle);
     }
 
     .sidebar-title-row {
@@ -114,44 +127,32 @@
         gap: 8px;
     }
 
-    /* Segmented 3D Tab Switcher */
     .tab-buttons {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat({{ 4 if current_user.role == 'student' else 3 }}, 1fr);
         gap: 4px;
-        background: var(--surface-muted);
+        background: var(--bg-muted);
         padding: 4px;
-        border-radius: 12px;
-        border: 1px solid var(--border-line);
+        border-radius: 9999px;
     }
 
     .tab-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        padding: 8px 10px;
-        background: transparent;
         border: none;
-        border-radius: 9px;
+        background: transparent;
+        padding: 7px 8px;
+        border-radius: 9999px;
         font-family: var(--font-sans);
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 600;
-        color: var(--text-secondary);
+        color: var(--text-muted);
         cursor: pointer;
-        transition: all 0.2s var(--ease-out);
-    }
-
-    .tab-btn:hover:not(.active) {
-        color: var(--text-primary);
+        transition: background 180ms ease, color 180ms ease;
     }
 
     .tab-btn.active {
-        background: #ffffff;
-        color: var(--accent);
-        box-shadow:
-            0 2px 6px rgba(15, 23, 42, 0.08),
-            0 1px 0 rgba(15, 23, 42, 0.05);
+        background: var(--bg-surface);
+        color: var(--primary);
+        box-shadow: var(--shadow-xs);
     }
 
     .tab-content {
@@ -166,26 +167,21 @@
         flex-direction: column;
     }
 
-    /* Summarize Tab */
     .summary-content {
         line-height: 1.65;
-        color: var(--text-secondary);
+        color: var(--text-charcoal);
         font-size: 13.5px;
     }
 
     .summary-content h4 {
-        color: var(--text-primary);
-        margin: 16px 0 8px 0;
+        color: var(--text-navy);
+        margin: 14px 0 6px;
         font-size: 14px;
     }
 
     .summary-content ul {
         margin: 6px 0;
         padding-left: 18px;
-    }
-
-    .summary-content li {
-        margin: 5px 0;
     }
 
     .loading {
@@ -196,8 +192,8 @@
     }
 
     .spinner {
-        border: 3px solid var(--surface-muted);
-        border-top: 3px solid var(--accent);
+        border: 3px solid var(--bg-muted);
+        border-top: 3px solid var(--primary);
         border-radius: 50%;
         width: 28px;
         height: 28px;
@@ -206,39 +202,21 @@
     }
 
     @keyframes spin {
-        0% { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+        to { transform: rotate(360deg); }
     }
 
-    .error-msg {
-        background: var(--danger-soft);
-        color: var(--danger-hover);
-        border-radius: 12px;
-        padding: 14px;
-        text-align: center;
-        font-size: 13px;
-    }
-
-    /* Chat Tab */
     .chat-messages {
         flex: 1;
         overflow-y: auto;
-        margin-bottom: 14px;
-        padding-right: 4px;
+        margin-bottom: 12px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 10px;
     }
 
     .message {
         display: flex;
         flex-direction: column;
-        animation: fadeIn 0.25s var(--ease-out);
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(8px); }
-        to { opacity: 1; transform: translateY(0); }
     }
 
     .message.user { align-items: flex-end; }
@@ -253,136 +231,72 @@
     }
 
     .message.user .message-bubble {
-        background: linear-gradient(145deg, #5b54f0, var(--accent));
+        background: var(--primary);
         color: #ffffff;
         border-bottom-right-radius: 4px;
-        box-shadow: 0 6px 14px -6px var(--accent-glow);
     }
 
     .message.ai .message-bubble {
-        background: var(--surface-subtle);
-        color: var(--text-primary);
-        border: 1px solid var(--border-line);
+        background: var(--bg-subtle);
+        color: var(--text-navy);
+        border: 1px solid var(--border-subtle);
         border-bottom-left-radius: 4px;
     }
 
     .message-time {
         font-size: 10.5px;
-        color: var(--text-muted);
-        margin-top: 4px;
+        color: var(--text-faint);
+        margin-top: 3px;
         padding: 0 4px;
     }
 
     .chat-input-area {
         display: flex;
         gap: 8px;
-        border-top: 1px solid var(--border-line);
+        border-top: 1px solid var(--border-subtle);
         padding-top: 12px;
     }
 
-    .chat-input-area input {
-        flex: 1;
-        padding: 10px 14px;
-        border: 1px solid var(--border-strong);
-        border-radius: 12px;
-        font-family: var(--font-sans);
-        font-size: 13.5px;
-        outline: none;
-        background: #ffffff;
-    }
-
-    .chat-input-area input:focus {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
-    }
-
-    /* Test Tab */
     .test-question {
-        background: var(--surface-subtle);
+        background: var(--bg-subtle);
         border-radius: 14px;
-        padding: 15px;
-        margin-bottom: 14px;
-        border: 1px solid var(--border-line);
+        padding: 14px;
+        margin-bottom: 12px;
+        border: 1px solid var(--border-subtle);
     }
 
     .test-question h4 {
-        margin: 0 0 12px 0;
-        color: var(--text-primary);
+        margin: 0 0 10px;
         font-size: 13.5px;
-        line-height: 1.45;
     }
 
     .option {
         display: block;
-        padding: 10px 12px;
-        margin: 7px 0;
-        background: #ffffff;
-        border: 1.5px solid var(--border-line);
+        padding: 9px 12px;
+        margin: 6px 0;
+        background: var(--bg-surface);
+        border: 1.5px solid var(--border-subtle);
         border-radius: 10px;
         cursor: pointer;
         font-size: 13px;
-        transition: all 0.18s var(--ease-out);
-        box-shadow: 0 2px 0 rgba(15, 23, 42, 0.04);
     }
 
-    .option:hover {
-        border-color: var(--accent);
-        transform: translateY(-1px);
-    }
-
-    .option.selected {
-        border-color: var(--accent);
-        background: var(--accent-soft);
-    }
-
-    .option.correct {
-        border-color: var(--teal);
-        background: var(--teal-soft);
-    }
-
-    .option.incorrect {
-        border-color: var(--danger);
-        background: var(--danger-soft);
-    }
-
-    .option-label {
-        font-weight: 700;
-        color: var(--accent);
-        margin-right: 6px;
-    }
+    .option:hover { border-color: var(--primary); }
+    .option.selected { border-color: var(--primary); background: var(--pastel-blue); }
+    .option.correct { border-color: #16A34A; background: var(--pastel-sage); }
+    .option.incorrect { border-color: #DC2626; background: var(--pastel-rose); }
 
     .explanation {
-        margin-top: 10px;
-        padding: 10px 12px;
-        background: var(--amber-soft);
+        margin-top: 8px;
+        padding: 9px 12px;
+        background: var(--pastel-cream);
+        color: var(--pastel-cream-ink);
         border-radius: 9px;
         font-size: 12.5px;
-        color: var(--amber-text);
         display: none;
     }
 
-    .test-actions {
-        display: flex;
-        gap: 10px;
-        padding-top: 14px;
-        border-top: 1px solid var(--border-line);
-    }
-
-    .test-result {
-        text-align: center;
-        padding: 24px 12px;
-    }
-
-    .score {
-        font-size: 32px;
-        font-weight: 800;
-        letter-spacing: -0.03em;
-    }
-
-    .score.pass { color: var(--teal); }
-    .score.fail { color: var(--danger); }
-
-    @media (max-width: 920px) {
+    @media (max-width: 960px) {
         body.viewer-body {
             height: auto;
             min-height: 100vh;
@@ -393,13 +307,13 @@
             overflow: visible;
         }
         #pdf-container {
-            height: 55vh;
+            height: 58vh;
         }
         .ai-sidebar {
             width: 100%;
             max-width: 100%;
             min-width: 0;
-            min-height: 460px;
+            min-height: 480px;
         }
         .viewer-doc-title {
             max-width: 72vw;
@@ -413,36 +327,52 @@
 {% block content %}
 <header class="viewer-topbar">
     <div class="viewer-doc-meta">
-        <a href="{{ request.referrer or url_for('home') }}" class="btn btn-secondary btn-sm">&larr; Back</a>
+        <a href="{{ url_for('teacher_classroom_detail', classroom_id=document.classroom_id) if current_user.role == 'teacher' else url_for('student_classroom_detail', classroom_id=document.classroom_id) }}" class="btn btn-secondary btn-sm">&larr; Back</a>
         <div style="min-width: 0;">
             <h2 class="viewer-doc-title">{{ document.title }}</h2>
             <div class="viewer-doc-sub">{{ document.classroom.name }} &bull; {{ document.classroom.subject }} &bull; {{ document.uploaded_at.strftime('%d %b %Y') }}</div>
         </div>
     </div>
-    <div style="display: flex; gap: 10px; align-items: center;">
-        <a href="{{ document.file_url }}" target="_blank" class="btn btn-primary btn-sm">Open in New Tab</a>
+    <div class="viewer-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ url_for('view_document', document_id=document.id, _external=True) }}">Copy Link</button>
+        <a href="{{ document.file_url }}" target="_blank" class="btn btn-primary btn-sm">Open Raw PDF</a>
     </div>
 </header>
 
 <div class="viewer-workspace">
-    <!-- PDF Viewer -->
+    <!-- PDF Viewer Stage -->
     <div id="pdf-container">
+        {% if current_user.role == 'student' %}
+        <div class="pdf-bar">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="color: var(--text-muted); font-weight: 500;">Resume Page:</span>
+                <input type="number" id="current-page-input" min="1" value="1" class="form-control" style="width: 74px; padding: 4px 8px; font-size: 12.5px;">
+                <button type="button" class="btn btn-soft btn-sm" onclick="saveReadingProgress()">Save Progress</button>
+                <span id="progress-status" style="font-size: 12px; color: var(--pastel-sage-ink);"></span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('bookmarks', document.querySelector('[data-tab=bookmarks]'))">+ Bookmark Page</button>
+        </div>
+        {% endif %}
         <iframe id="pdf-viewer" src="{{ document.file_url }}#toolbar=1&navpanes=0&scrollbar=1"></iframe>
     </div>
 
-    <!-- AI Sidebar -->
+    <!-- AI Learning Sidebar -->
     <aside class="ai-sidebar">
         <div class="sidebar-header">
             <div class="sidebar-title-row">
                 <h3>
-                    <span class="badge badge-indigo">AI</span>
-                    Study Assistant
+                    <span class="badge badge-blue">AI</span>
+                    Study Workspace
                 </h3>
+                <span id="viewer-timer" class="code-chip" style="display: none;">00:00</span>
             </div>
             <div class="tab-buttons">
-                <button type="button" class="tab-btn active" data-tab="summarize" onclick="switchTab('summarize', this)">Summarize</button>
-                <button type="button" class="tab-btn" data-tab="chat" onclick="switchTab('chat', this)">Chat</button>
-                <button type="button" class="tab-btn" data-tab="test" onclick="switchTab('test', this)">Test</button>
+                <button type="button" class="tab-btn active" data-tab="summarize" onclick="switchTab('summarize', this)">Summary</button>
+                <button type="button" class="tab-btn" data-tab="chat" onclick="switchTab('chat', this)">AI Chat</button>
+                <button type="button" class="tab-btn" data-tab="test" onclick="switchTab('test', this)">Mock Test</button>
+                {% if current_user.role == 'student' %}
+                <button type="button" class="tab-btn" data-tab="bookmarks" onclick="switchTab('bookmarks', this)">Bookmarks</button>
+                {% endif %}
             </div>
         </div>
 
@@ -451,11 +381,11 @@
             <div id="summarize-content">
                 <div class="loading" id="summarize-loading">
                     <div class="spinner"></div>
-                    <p style="margin: 0;">Generating summary...</p>
+                    <p style="margin: 0;">Generating structured summary...</p>
                 </div>
                 <div id="summarize-result" class="summary-content" style="display: none;"></div>
-                <div id="summarize-error" class="error-msg" style="display: none;"></div>
-                <button type="button" class="btn btn-primary btn-block" style="margin-top: 14px; display: none;" id="summarize-btn" onclick="generateSummary()">Generate Summary</button>
+                <div id="summarize-error" class="flash-item flash-error" style="display: none;"></div>
+                <button type="button" class="btn btn-primary btn-block" style="margin-top: 14px; display: none;" id="summarize-btn" onclick="generateSummary()">Regenerate Summary</button>
             </div>
         </div>
 
@@ -463,12 +393,12 @@
         <div id="tab-chat" class="tab-content">
             <div class="chat-messages" id="chat-messages">
                 <div class="message ai">
-                    <div class="message-bubble">Hi! I've read this document. Ask me anything about its content.</div>
-                    <div class="message-time">Just now</div>
+                    <div class="message-bubble">Hi! I have read <strong>{{ document.title }}</strong>. Ask any question to clarify concepts.</div>
+                    <div class="message-time">Ready</div>
                 </div>
             </div>
             <div class="chat-input-area">
-                <input type="text" id="chat-input" placeholder="Ask a question about this PDF..." onkeypress="if(event.key==='Enter') sendQuestion()">
+                <input type="text" id="chat-input" class="form-control" placeholder="Ask a question about this PDF..." onkeypress="if(event.key==='Enter') sendQuestion()">
                 <button type="button" class="btn btn-primary btn-sm" onclick="sendQuestion()" id="chat-send-btn">Send</button>
             </div>
         </div>
@@ -478,18 +408,47 @@
             <div id="test-content">
                 <div class="loading" id="test-loading" style="display: none;">
                     <div class="spinner"></div>
-                    <p style="margin: 0;">Generating practice test...</p>
+                    <p style="margin: 0;">Generating practice mock test...</p>
+                </div>
+                <div id="test-progress-wrap" style="display: none; margin-bottom: 12px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px;">
+                        <span id="test-progress-label">0 of 5 answered</span>
+                    </div>
+                    <div class="progress-track" style="width: 100%; height: 7px;">
+                        <div id="test-progress-bar" class="progress-fill" style="width: 0%; background: var(--primary);"></div>
+                    </div>
                 </div>
                 <div id="test-questions" style="display: none;"></div>
-                <div id="test-result" class="test-result" style="display: none;"></div>
-                <div id="test-error" class="error-msg" style="display: none;"></div>
-                <div class="test-actions" id="test-actions" style="display: none;">
-                    <button type="button" class="btn btn-teal" style="flex: 1;" onclick="submitTest()">Submit Test</button>
+                <div id="test-result" style="display: none; text-align: center; padding: 22px 12px;"></div>
+                <div id="test-error" class="flash-item flash-error" style="display: none;"></div>
+                <div id="test-actions" style="display: none; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+                    <button type="button" class="btn btn-primary" style="flex: 1;" onclick="submitTest()">Submit Test</button>
                     <button type="button" class="btn btn-secondary" style="flex: 1;" onclick="resetTest()">Retake</button>
                 </div>
-                <button type="button" class="btn btn-teal btn-block" id="generate-test-btn" onclick="generateTest()">Generate Practice Test</button>
+                <button type="button" class="btn btn-primary btn-block" id="generate-test-btn" onclick="generateTest()">Generate 5-MCQ Mock Test</button>
             </div>
         </div>
+
+        {% if current_user.role == 'student' %}
+        <!-- Bookmarks Tab -->
+        <div id="tab-bookmarks" class="tab-content">
+            <form onsubmit="event.preventDefault(); saveBookmark();" style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
+                <div class="form-group" style="margin-bottom: 10px;">
+                    <label class="form-label" for="bm-page">Page Number</label>
+                    <input id="bm-page" type="number" min="1" value="1" class="form-control" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label class="form-label" for="bm-note">Study Note (Optional)</label>
+                    <input id="bm-note" type="text" class="form-control" placeholder="e.g., Important theorem for exam">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm btn-block">Save Bookmark</button>
+                <div id="bm-feedback" style="font-size: 12px; color: var(--pastel-sage-ink); margin-top: 6px;"></div>
+            </form>
+
+            <div style="font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Saved on this Document</div>
+            <ul id="bm-list" class="item-list"></ul>
+        </div>
+        {% endif %}
     </aside>
 </div>
 {% endblock %}
@@ -497,6 +456,8 @@
 {% block extra_scripts %}
 <script>
     const documentId = {{ document.id }};
+    const basePdfUrl = "{{ document.file_url }}";
+    const isStudent = {{ 'true' if current_user.role == 'student' else 'false' }};
 
     function switchTab(tabName, buttonEl) {
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -504,7 +465,26 @@
 
         const activeBtn = buttonEl || document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
         if (activeBtn) activeBtn.classList.add('active');
-        document.getElementById('tab-' + tabName).classList.add('active');
+        const target = document.getElementById('tab-' + tabName);
+        if (target) target.classList.add('active');
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML.replace(/\n/g, '<br>');
+    }
+
+    function formatSummary(text) {
+        return text
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/^### (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^## (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^# (.*$)/gm, '<h4>$1</h4>')
+            .replace(/^- (.*$)/gm, '<li>$1</li>')
+            .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
+            .replace(/\n/g, '<br>');
     }
 
     function generateSummary() {
@@ -539,25 +519,12 @@
             });
     }
 
-    function formatSummary(text) {
-        return text
-            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>')
-            .replace(/^### (.*$)/gm, '<h4>$1</h4>')
-            .replace(/^## (.*$)/gm, '<h4>$1</h4>')
-            .replace(/^# (.*$)/gm, '<h4>$1</h4>')
-            .replace(/^- (.*$)/gm, '<li>$1</li>')
-            .replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>')
-            .replace(/\n/g, '<br>');
-    }
-
     function sendQuestion() {
         const input = document.getElementById('chat-input');
         const question = input.value.trim();
         if (!question) return;
 
         const sendBtn = document.getElementById('chat-send-btn');
-
         addMessage(question, 'user');
         input.value = '';
         sendBtn.disabled = true;
@@ -573,7 +540,7 @@
             sendBtn.disabled = false;
             sendBtn.textContent = 'Send';
             if (data.error) {
-                addMessage('Sorry, I encountered an error: ' + data.error, 'ai');
+                addMessage('Error: ' + data.error, 'ai');
             } else {
                 addMessage(data.answer, 'ai');
             }
@@ -589,7 +556,7 @@
         const messages = document.getElementById('chat-messages');
         const div = document.createElement('div');
         div.className = 'message ' + sender;
-        const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         div.innerHTML = `
             <div class="message-bubble">${escapeHtml(text)}</div>
             <div class="message-time">${time}</div>
@@ -598,14 +565,23 @@
         messages.scrollTop = messages.scrollHeight;
     }
 
-    function escapeHtml(text) {
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML.replace(/\n/g, '<br>');
-    }
-
     let currentTest = null;
     let userAnswers = {};
+    let testTimerId = null;
+    let testSeconds = 0;
+
+    function startViewerTimer() {
+        clearInterval(testTimerId);
+        testSeconds = 0;
+        const t = document.getElementById('viewer-timer');
+        t.style.display = 'inline-flex';
+        testTimerId = setInterval(() => {
+            testSeconds++;
+            const m = String(Math.floor(testSeconds / 60)).padStart(2, '0');
+            const s = String(testSeconds % 60).padStart(2, '0');
+            t.textContent = `${m}:${s}`;
+        }, 1000);
+    }
 
     function generateTest() {
         const loading = document.getElementById('test-loading');
@@ -614,6 +590,7 @@
         const error = document.getElementById('test-error');
         const btn = document.getElementById('generate-test-btn');
         const actions = document.getElementById('test-actions');
+        const progWrap = document.getElementById('test-progress-wrap');
 
         loading.style.display = 'block';
         questions.style.display = 'none';
@@ -621,6 +598,7 @@
         error.style.display = 'none';
         btn.style.display = 'none';
         actions.style.display = 'none';
+        progWrap.style.display = 'none';
 
         fetch(`/document/${documentId}/generate-test`)
             .then(res => res.json())
@@ -636,6 +614,8 @@
                     renderTest(data.questions);
                     questions.style.display = 'block';
                     actions.style.display = 'flex';
+                    progWrap.style.display = 'block';
+                    startViewerTimer();
                 } else {
                     error.textContent = 'Unexpected response format';
                     error.style.display = 'block';
@@ -654,61 +634,63 @@
         const container = document.getElementById('test-questions');
         container.innerHTML = questions.map((q, i) => `
             <div class="test-question" data-qindex="${i}">
-                <h4>Q${i+1}. ${escapeHtml(q.question)}</h4>
+                <h4>Q${i + 1}. ${escapeHtml(q.question)}</h4>
                 <div class="options">
-                    ${['A','B','C','D'].map(opt => `
+                    ${['A', 'B', 'C', 'D'].map(opt => `
                         <label class="option" data-option="${opt}" onclick="selectOption(${i}, '${opt}')">
-                            <span class="option-label">${opt}.</span> ${escapeHtml(q.options[opt] || '')}
+                            <strong style="color: var(--primary); margin-right: 6px;">${opt}.</strong> ${escapeHtml(q.options[opt] || '')}
                         </label>
                     `).join('')}
                 </div>
                 <div class="explanation" id="exp-${i}">${escapeHtml(q.explanation || '')}</div>
             </div>
         `).join('');
+        updateTestProgress();
     }
 
     function selectOption(qIndex, option) {
         if (document.getElementById('test-result').style.display === 'block') return;
-
         userAnswers[qIndex] = option;
         const questionDiv = document.querySelector(`[data-qindex="${qIndex}"]`);
         questionDiv.querySelectorAll('.option').forEach(opt => {
-            opt.classList.remove('selected');
-            if (opt.dataset.option === option) opt.classList.add('selected');
+            opt.classList.toggle('selected', opt.dataset.option === option);
         });
+        updateTestProgress();
+    }
+
+    function updateTestProgress() {
+        if (!currentTest) return;
+        const answered = Object.keys(userAnswers).length;
+        document.getElementById('test-progress-label').textContent = `${answered} of ${currentTest.length} answered`;
+        document.getElementById('test-progress-bar').style.width = `${Math.round((answered / currentTest.length) * 100)}%`;
     }
 
     function submitTest() {
         if (!currentTest) return;
+        clearInterval(testTimerId);
 
         let score = 0;
         currentTest.forEach((q, i) => {
             const userAns = userAnswers[i];
             const questionDiv = document.querySelector(`[data-qindex="${i}"]`);
-
             questionDiv.querySelectorAll('.option').forEach(opt => {
                 opt.style.pointerEvents = 'none';
-                if (opt.dataset.option === q.correct_answer) {
-                    opt.classList.add('correct');
-                } else if (opt.dataset.option === userAns && userAns !== q.correct_answer) {
-                    opt.classList.add('incorrect');
-                }
+                if (opt.dataset.option === q.correct_answer) opt.classList.add('correct');
+                else if (opt.dataset.option === userAns && userAns !== q.correct_answer) opt.classList.add('incorrect');
             });
-
             if (userAns === q.correct_answer) score++;
             document.getElementById(`exp-${i}`).style.display = 'block';
         });
 
         const percentage = Math.round((score / currentTest.length) * 100);
         const passed = percentage >= 60;
-
-        document.getElementById('test-questions').style.display = 'none';
         document.getElementById('test-actions').style.display = 'none';
-        document.getElementById('test-result').style.display = 'block';
-        document.getElementById('test-result').innerHTML = `
-            <div class="score ${passed ? 'pass' : 'fail'}">${score}/${currentTest.length} (${percentage}%)</div>
-            <p style="margin: 10px 0 18px;">${passed ? 'Great job! You passed.' : 'Keep studying — you can do better!'}</p>
-            <button type="button" class="btn btn-secondary btn-sm" onclick="resetTest()">Review / Retake</button>
+        const resEl = document.getElementById('test-result');
+        resEl.style.display = 'block';
+        resEl.innerHTML = `
+            <div style="font-size: 28px; font-weight: 700; color: ${passed ? '#15803D' : '#BE123C'};">${score}/${currentTest.length} (${percentage}%)</div>
+            <p style="margin: 8px 0 14px; font-size: 13.5px;">${passed ? 'Great job! Review explanations below.' : 'Keep studying and review the explanations below.'}</p>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="resetTest()">Retake Test</button>
         `;
     }
 
@@ -717,16 +699,112 @@
         document.getElementById('test-result').style.display = 'none';
         document.getElementById('test-questions').style.display = 'block';
         document.getElementById('test-actions').style.display = 'flex';
-
         document.querySelectorAll('.option').forEach(opt => {
             opt.classList.remove('selected', 'correct', 'incorrect');
             opt.style.pointerEvents = 'auto';
         });
         document.querySelectorAll('.explanation').forEach(exp => exp.style.display = 'none');
+        updateTestProgress();
+        startViewerTimer();
+    }
+
+    function jumpToPage(page) {
+        const viewer = document.getElementById('pdf-viewer');
+        viewer.src = `${basePdfUrl}#page=${page}&toolbar=1&navpanes=0&scrollbar=1`;
+        const pageIn = document.getElementById('current-page-input');
+        const bmIn = document.getElementById('bm-page');
+        if (pageIn) pageIn.value = page;
+        if (bmIn) bmIn.value = page;
+    }
+
+    function saveReadingProgress() {
+        if (!isStudent) return;
+        const page = parseInt(document.getElementById('current-page-input').value, 10) || 1;
+        fetch(`/document/${documentId}/reading-progress`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ last_page: page })
+        })
+        .then(r => r.json())
+        .then(() => {
+            jumpToPage(page);
+            const st = document.getElementById('progress-status');
+            if (st) {
+                st.textContent = `Saved page ${page}`;
+                setTimeout(() => { st.textContent = ''; }, 2000);
+            }
+        });
+    }
+
+    function loadReadingProgress() {
+        if (!isStudent) return;
+        const hashMatch = window.location.hash.match(/page=(\d+)/);
+        if (hashMatch) {
+            jumpToPage(parseInt(hashMatch[1], 10));
+            return;
+        }
+        fetch(`/document/${documentId}/reading-progress`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.last_page && data.last_page > 1) {
+                    jumpToPage(data.last_page);
+                }
+            })
+            .catch(() => {});
+    }
+
+    function loadBookmarks() {
+        if (!isStudent) return;
+        fetch(`/document/${documentId}/bookmarks`)
+            .then(r => r.json())
+            .then(data => {
+                const list = document.getElementById('bm-list');
+                if (!list) return;
+                if (!data.bookmarks || !data.bookmarks.length) {
+                    list.innerHTML = '<li style="font-size: 13px; color: var(--text-muted);">No bookmarks saved for this document yet.</li>';
+                    return;
+                }
+                list.innerHTML = data.bookmarks.map(b => `
+                    <li class="item-row" style="padding: 10px 12px;">
+                        <div style="min-width: 0; flex: 1;">
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                <span class="badge badge-lavender">Page ${b.page_number}</span>
+                                <span style="font-size: 11px; color: var(--text-muted);">${escapeHtml(b.created_at)}</span>
+                            </div>
+                            ${b.note ? `<div style="font-size: 12.5px; color: var(--text-charcoal); margin-top: 4px;">${escapeHtml(b.note)}</div>` : ''}
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToPage(${b.page_number})">Go</button>
+                    </li>
+                `).join('');
+            })
+            .catch(() => {});
+    }
+
+    function saveBookmark() {
+        if (!isStudent) return;
+        const page = parseInt(document.getElementById('bm-page').value, 10) || 1;
+        const note = document.getElementById('bm-note').value.trim();
+        fetch(`/document/${documentId}/bookmark`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ page_number: page, note: note })
+        })
+        .then(r => r.json())
+        .then(data => {
+            const fb = document.getElementById('bm-feedback');
+            if (fb) {
+                fb.textContent = data.message || 'Bookmark saved!';
+                setTimeout(() => { fb.textContent = ''; }, 2500);
+            }
+            document.getElementById('bm-note').value = '';
+            loadBookmarks();
+        });
     }
 
     document.addEventListener('DOMContentLoaded', function() {
         generateSummary();
+        loadReadingProgress();
+        loadBookmarks();
     });
 </script>
 {% endblock %}

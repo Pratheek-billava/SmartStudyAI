@@ -1,0 +1,239 @@
+{% extends "_sidebar_layout.html" %}
+
+{% block title %}Mock Tests — SmartStudyAI{% endblock %}
+
+{% block extra_head %}
+<style>
+.quiz-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-surface);
+    cursor: pointer;
+    font-size: 13.5px;
+    margin-bottom: 8px;
+    transition: border-color 160ms ease, background 160ms ease;
+}
+.quiz-option:hover { border-color: var(--primary); }
+.quiz-option.selected { border-color: var(--primary); background: var(--pastel-blue); }
+.quiz-option.correct { border-color: #16A34A; background: var(--pastel-sage); }
+.quiz-option.incorrect { border-color: #DC2626; background: var(--pastel-rose); }
+</style>
+{% endblock %}
+
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Practice &amp; Assessment</span>
+        <h1 class="page-title">Mock Tests</h1>
+        <p class="page-subtitle">Generate timed multiple-choice practice tests directly from any study PDF.</p>
+    </div>
+</header>
+
+{% if documents %}
+<div class="bento-analytics" style="grid-template-columns: 330px 1fr;">
+    <aside class="card" style="padding: 18px;">
+        <div class="card-header" style="margin-bottom: 12px;">
+            <h2 class="card-title" style="font-size: 15px;">Available Study Topics</h2>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; max-height: 540px; overflow-y: auto;">
+            {% for doc in documents %}
+            <div class="item-row" style="padding: 12px; flex-direction: column; align-items: stretch; gap: 8px;">
+                <div>
+                    <span class="badge badge-blue" style="margin-bottom: 6px;">{{ doc.classroom.subject }}</span>
+                    <div class="item-title">{{ doc.title }}</div>
+                    <div class="item-meta">{{ doc.classroom.name }}</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="startMockTest({{ doc.id }}, '{{ doc.title|e }}')">Generate 5-MCQ Test</button>
+            </div>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <section class="card" id="mock-test-stage">
+        <div id="mt-idle" class="empty-state" style="padding: 56px 20px;">
+            <h3>Select a study material to begin</h3>
+            <p>AI will generate 5 multiple-choice questions with explanations and a live session timer.</p>
+        </div>
+
+        <div id="mt-loading" style="display: none; text-align: center; padding: 64px 20px;">
+            <div style="font-weight: 600; margin-bottom: 6px;">Generating Practice Test...</div>
+            <div style="font-size: 13px; color: var(--text-muted);">Reading PDF and building multiple-choice questions</div>
+        </div>
+
+        <div id="mt-error" class="flash-item flash-error" style="display: none;"></div>
+
+        <div id="mt-active" style="display: none;">
+            <div class="card-header">
+                <div>
+                    <h2 id="mt-doc-title" class="card-title">Mock Test</h2>
+                    <div id="mt-progress-text" style="font-size: 12.5px; color: var(--text-muted);">0 of 5 answered</div>
+                </div>
+                <span id="mt-timer" class="code-chip">00:00</span>
+            </div>
+
+            <div class="progress-track" style="width: 100%; height: 8px; margin-bottom: 18px;">
+                <div id="mt-progress-bar" class="progress-fill" style="width: 0%; background: var(--primary);"></div>
+            </div>
+
+            <div id="mt-questions"></div>
+
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="button" id="mt-submit-btn" class="btn btn-primary" onclick="submitMockTest()">Submit Test</button>
+                <button type="button" class="btn btn-secondary" onclick="resetMockTest()">Reset Answers</button>
+            </div>
+        </div>
+
+        <div id="mt-results" style="display: none; margin-top: 20px; padding: 20px; border-radius: 16px; background: var(--bg-subtle); border: 1px solid var(--border-subtle);"></div>
+    </section>
+</div>
+{% else %}
+<div class="card empty-state">
+    <h3>No study materials yet</h3>
+    <p>Join a classroom with uploaded PDFs to generate AI mock tests.</p>
+    <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">+ Join Classroom</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let mtQuestions = [];
+let mtAnswers = {};
+let mtTimerId = null;
+let mtSeconds = 0;
+let mtSubmitted = false;
+
+function startTimer() {
+    clearInterval(mtTimerId);
+    mtSeconds = 0;
+    const el = document.getElementById('mt-timer');
+    mtTimerId = setInterval(() => {
+        mtSeconds++;
+        const m = String(Math.floor(mtSeconds / 60)).padStart(2, '0');
+        const s = String(mtSeconds % 60).padStart(2, '0');
+        el.textContent = `${m}:${s}`;
+    }, 1000);
+}
+
+function escapeHtml(t) {
+    const d = document.createElement('div');
+    d.textContent = t;
+    return d.innerHTML;
+}
+
+function startMockTest(docId, title) {
+    document.getElementById('mt-idle').style.display = 'none';
+    document.getElementById('mt-active').style.display = 'none';
+    document.getElementById('mt-results').style.display = 'none';
+    document.getElementById('mt-error').style.display = 'none';
+    document.getElementById('mt-loading').style.display = 'block';
+    document.getElementById('mt-doc-title').textContent = title;
+
+    fetch(`/document/${docId}/generate-test`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('mt-loading').style.display = 'none';
+            if (data.error || !data.questions) {
+                const err = document.getElementById('mt-error');
+                err.textContent = data.error || 'Could not generate test.';
+                err.style.display = 'block';
+                return;
+            }
+            mtQuestions = data.questions;
+            mtAnswers = {};
+            mtSubmitted = false;
+            renderMtQuestions();
+            document.getElementById('mt-active').style.display = 'block';
+            document.getElementById('mt-submit-btn').style.display = 'inline-flex';
+            startTimer();
+        })
+        .catch(() => {
+            document.getElementById('mt-loading').style.display = 'none';
+            const err = document.getElementById('mt-error');
+            err.textContent = 'Failed to generate test. Please try again.';
+            err.style.display = 'block';
+        });
+}
+
+function renderMtQuestions() {
+    const box = document.getElementById('mt-questions');
+    box.innerHTML = mtQuestions.map((q, i) => `
+        <div class="card" style="padding: 18px; margin-bottom: 14px; background: var(--bg-subtle); box-shadow: none;" data-qi="${i}">
+            <div style="font-weight: 600; font-size: 14.5px; margin-bottom: 12px;">Q${i + 1}. ${escapeHtml(q.question)}</div>
+            ${['A', 'B', 'C', 'D'].map(opt => `
+                <div class="quiz-option" data-opt="${opt}" onclick="pickMtOption(${i}, '${opt}')">
+                    <strong style="color: var(--primary);">${opt}.</strong>
+                    <span>${escapeHtml((q.options && q.options[opt]) || '')}</span>
+                </div>
+            `).join('')}
+            <div id="mt-exp-${i}" class="bookmark-note" style="display: none; margin-top: 10px;">
+                <strong>Explanation:</strong> ${escapeHtml(q.explanation || '')}
+            </div>
+        </div>
+    `).join('');
+    updateMtProgress();
+}
+
+function pickMtOption(qi, opt) {
+    if (mtSubmitted) return;
+    mtAnswers[qi] = opt;
+    const card = document.querySelector(`[data-qi="${qi}"]`);
+    card.querySelectorAll('.quiz-option').forEach(el => {
+        el.classList.toggle('selected', el.dataset.opt === opt);
+    });
+    updateMtProgress();
+}
+
+function updateMtProgress() {
+    const answered = Object.keys(mtAnswers).length;
+    const total = mtQuestions.length || 1;
+    document.getElementById('mt-progress-text').textContent = `${answered} of ${mtQuestions.length} answered`;
+    document.getElementById('mt-progress-bar').style.width = `${Math.round((answered / total) * 100)}%`;
+}
+
+function submitMockTest() {
+    if (!mtQuestions.length || mtSubmitted) return;
+    mtSubmitted = true;
+    clearInterval(mtTimerId);
+
+    let score = 0;
+    mtQuestions.forEach((q, i) => {
+        const chosen = mtAnswers[i];
+        const card = document.querySelector(`[data-qi="${i}"]`);
+        card.querySelectorAll('.quiz-option').forEach(el => {
+            if (el.dataset.opt === q.correct_answer) el.classList.add('correct');
+            else if (el.dataset.opt === chosen && chosen !== q.correct_answer) el.classList.add('incorrect');
+        });
+        if (chosen === q.correct_answer) score++;
+        document.getElementById(`mt-exp-${i}`).style.display = 'block';
+    });
+
+    const pct = Math.round((score / mtQuestions.length) * 100);
+    const res = document.getElementById('mt-results');
+    res.style.display = 'block';
+    res.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <div style="font-size: 12.5px; color: var(--text-muted);">Test Score Summary</div>
+                <div style="font-size: 26px; font-weight: 700;">${score} / ${mtQuestions.length} (${pct}%)</div>
+            </div>
+            <span class="badge ${pct >= 60 ? 'badge-sage' : 'badge-cream'}">${pct >= 60 ? 'Passed' : 'Review Recommended'} &bull; ${document.getElementById('mt-timer').textContent}</span>
+        </div>
+    `;
+    document.getElementById('mt-submit-btn').style.display = 'none';
+}
+
+function resetMockTest() {
+    mtAnswers = {};
+    mtSubmitted = false;
+    document.getElementById('mt-results').style.display = 'none';
+    document.getElementById('mt-submit-btn').style.display = 'inline-flex';
+    renderMtQuestions();
+    startTimer();
+}
+</script>
+{% endblock %}

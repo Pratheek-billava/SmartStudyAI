@@ -1,0 +1,208 @@
+{% extends "_sidebar_layout.html" %}
+
+{% block title %}AI Assistant — SmartStudyAI{% endblock %}
+
+{% block extra_head %}
+<style>
+.ai-hub-grid {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 18px;
+    align-items: start;
+}
+.doc-select-item {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-subtle);
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: background 180ms ease, border-color 180ms ease;
+}
+.doc-select-item:hover, .doc-select-item.is-active {
+    background: var(--pastel-blue);
+    border-color: rgba(29, 78, 216, 0.3);
+}
+.ai-chat-box {
+    min-height: 360px;
+    max-height: 480px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    background: var(--bg-subtle);
+    border-radius: 14px;
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 14px;
+}
+.bubble-user {
+    align-self: flex-end;
+    max-width: 82%;
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 15px;
+    border-radius: 16px 16px 4px 16px;
+    font-size: 13.5px;
+}
+.bubble-ai {
+    align-self: flex-start;
+    max-width: 88%;
+    background: var(--bg-surface);
+    color: var(--text-navy);
+    border: 1px solid var(--border-subtle);
+    padding: 12px 16px;
+    border-radius: 16px 16px 16px 4px;
+    font-size: 13.5px;
+    line-height: 1.6;
+}
+@media (max-width: 960px) {
+    .ai-hub-grid { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Gemini AI Workspace</span>
+        <h1 class="page-title">AI Study Assistant</h1>
+        <p class="page-subtitle">Select any uploaded PDF to generate a simplified summary or ask questions directly.</p>
+    </div>
+</header>
+
+{% if documents %}
+<div class="ai-hub-grid">
+    <aside class="card" style="padding: 16px;">
+        <div class="card-header" style="margin-bottom: 12px;">
+            <h2 class="card-title" style="font-size: 14.5px;">Select Material</h2>
+            <span class="badge badge-blue">{{ documents|length }} PDFs</span>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px; max-height: 520px; overflow-y: auto;">
+            {% for doc in documents %}
+            <button type="button"
+                    class="doc-select-item {{ 'is-active' if loop.first else '' }}"
+                    data-doc-id="{{ doc.id }}"
+                    data-doc-title="{{ doc.title }}"
+                    data-doc-url="{{ url_for('view_document', document_id=doc.id) }}"
+                    onclick="selectAiDoc(this)">
+                <div style="font-size: 13.5px; font-weight: 600; color: var(--text-navy); margin-bottom: 2px;">{{ doc.title }}</div>
+                <div style="font-size: 12px; color: var(--text-muted);">{{ doc.classroom.subject }} &bull; {{ doc.classroom.name }}</div>
+            </button>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <section class="card">
+        <div class="card-header">
+            <div>
+                <h2 id="ai-active-title" class="card-title">{{ documents[0].title }}</h2>
+                <div style="font-size: 12.5px; color: var(--text-muted);">Answers are grounded strictly in the selected document.</div>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-soft btn-sm" onclick="quickSummarize()">Generate Summary</button>
+                <a id="ai-open-full" href="{{ url_for('view_document', document_id=documents[0].id) }}" class="btn btn-secondary btn-sm">Open PDF &amp; Split View</a>
+            </div>
+        </div>
+
+        <div id="ai-hub-messages" class="ai-chat-box">
+            <div class="bubble-ai">Select a document on the left, click <strong>Generate Summary</strong>, or ask any doubt below.</div>
+        </div>
+
+        <form onsubmit="event.preventDefault(); quickAsk();" style="display: flex; gap: 10px;">
+            <input type="text" id="ai-hub-input" class="form-control" placeholder="Ask a question about this document...">
+            <button type="submit" id="ai-hub-send" class="btn btn-primary">Ask AI</button>
+        </form>
+    </section>
+</div>
+{% else %}
+<div class="card empty-state">
+    <h3>No documents available yet</h3>
+    <p>Join a classroom with uploaded PDFs to start asking AI questions and generating summaries.</p>
+    <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">+ Join Classroom</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if documents %}
+<script>
+let activeDocId = {{ documents[0].id }};
+
+function selectAiDoc(el) {
+    document.querySelectorAll('.doc-select-item').forEach(i => i.classList.remove('is-active'));
+    el.classList.add('is-active');
+    activeDocId = el.dataset.docId;
+    document.getElementById('ai-active-title').textContent = el.dataset.docTitle;
+    document.getElementById('ai-open-full').href = el.dataset.docUrl;
+    document.getElementById('ai-hub-messages').innerHTML =
+        `<div class="bubble-ai">Switched to <strong>${escapeHtml(el.dataset.docTitle)}</strong>. Ask a question or generate a summary.</div>`;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function formatMd(text) {
+    return escapeHtml(text)
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/^### (.*$)/gm, '<h4 style="margin:10px 0 4px;">$1</h4>')
+        .replace(/^## (.*$)/gm, '<h4 style="margin:10px 0 4px;">$1</h4>')
+        .replace(/^- (.*$)/gm, '<div style="padding-left:10px;">&bull; $1</div>')
+        .replace(/\n/g, '<br>');
+}
+
+function appendBubble(html, who) {
+    const box = document.getElementById('ai-hub-messages');
+    const div = document.createElement('div');
+    div.className = who === 'user' ? 'bubble-user' : 'bubble-ai';
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+    return div;
+}
+
+function quickSummarize() {
+    const loader = appendBubble('Generating simplified summary...', 'ai');
+    fetch(`/document/${activeDocId}/summarize`)
+        .then(r => r.json())
+        .then(data => {
+            loader.innerHTML = data.error ? escapeHtml(data.error) : formatMd(data.summary);
+        })
+        .catch(() => { loader.textContent = 'Failed to generate summary.'; });
+}
+
+function quickAsk() {
+    const input = document.getElementById('ai-hub-input');
+    const q = input.value.trim();
+    if (!q) return;
+    const sendBtn = document.getElementById('ai-hub-send');
+    appendBubble(escapeHtml(q), 'user');
+    input.value = '';
+    sendBtn.disabled = true;
+    const loader = appendBubble('Thinking...', 'ai');
+
+    fetch(`/document/${activeDocId}/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: q })
+    })
+    .then(r => r.json())
+    .then(data => {
+        sendBtn.disabled = false;
+        loader.innerHTML = data.error ? escapeHtml(data.error) : formatMd(data.answer);
+    })
+    .catch(() => {
+        sendBtn.disabled = false;
+        loader.textContent = 'Failed to get AI response.';
+    });
+}
+</script>
+{% endif %}
+{% endblock %}

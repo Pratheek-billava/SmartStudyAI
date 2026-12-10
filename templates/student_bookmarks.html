@@ -1,66 +1,48 @@
-{% extends "base.html" %}
+{% extends "_sidebar_layout.html" %}
 
-{% block title %}My Bookmarks - SmartStudy AI{% endblock %}
+{% block title %}Bookmarks — SmartStudyAI{% endblock %}
 
-{% block navbar %}
-<div class="topbar-wrap">
-    <nav class="topbar">
-        <a href="{{ url_for('student_dashboard') }}" class="brand">
-            <span class="brand-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            </span>
-            <span>SmartStudy AI</span>
-        </a>
-        <div class="topbar-actions">
-            <a href="{{ url_for('student_classrooms') }}" class="nav-pill">My Classrooms</a>
-            <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
-        </div>
-    </nav>
-</div>
-{% endblock %}
-
-{% block content %}
-<main class="page-shell">
-    <header class="page-header">
-        <div>
-            <span class="page-eyebrow">Saved Study Spots</span>
-            <h1 class="page-title">My Bookmarks</h1>
-            <p class="page-subtitle">Jump straight back to important pages across your materials.</p>
-        </div>
-    </header>
-
-    <div class="card-3d">
-        {% if bookmarks %}
-            <ul class="item-list">
-                {% for bookmark in bookmarks %}
-                <li class="item-row" style="align-items: flex-start;">
-                    <div style="flex: 1; min-width: 240px;">
-                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
-                            <div class="item-title" style="margin: 0;">{{ bookmark.document.title }}</div>
-                            <span class="badge badge-violet">Page {{ bookmark.page_number }}</span>
-                        </div>
-                        <div class="item-meta">
-                            <span>{{ bookmark.document.classroom.name }}</span>
-                            <span>&bull;</span>
-                            <span>{{ bookmark.document.classroom.subject }}</span>
-                            <span>&bull;</span>
-                            <span>{{ bookmark.created_at.strftime('%d %b %Y at %I:%M %p') }}</span>
-                        </div>
-                        {% if bookmark.note %}
-                        <div class="bookmark-note">{{ bookmark.note }}</div>
-                        {% endif %}
-                    </div>
-                    <a href="{{ url_for('view_document', document_id=bookmark.document.id) }}#page={{ bookmark.page_number }}" class="btn btn-primary btn-sm">Continue Reading</a>
-                </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <div class="empty-state">
-                <h3>No bookmarks yet</h3>
-                <p>Start reading documents and bookmark important pages for quick revision.</p>
-                <a href="{{ url_for('student_classrooms') }}" class="btn btn-primary" style="margin-top: 12px;">Browse Classrooms</a>
-            </div>
-        {% endif %}
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Saved Study Spots</span>
+        <h1 class="page-title">My Bookmarks</h1>
+        <p class="page-subtitle">Jump straight back to important pages and personal study notes.</p>
     </div>
-</main>
+    <a href="{{ url_for('student_materials') }}" class="btn btn-secondary btn-sm">Browse Materials</a>
+</header>
+
+<div class="card">
+    {% if bookmarks %}
+        <ul class="item-list">
+            {% for bookmark in bookmarks %}
+            <li class="item-row" style="align-items: flex-start;">
+                <div style="flex: 1; min-width: 240px;">
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px;">
+                        <div class="item-title" style="margin: 0;">{{ bookmark.document.title }}</div>
+                        <span class="badge badge-lavender">Page {{ bookmark.page_number }}</span>
+                    </div>
+                    <div class="item-meta">
+                        <span>{{ bookmark.document.classroom.name }}</span>
+                        <span>&bull;</span>
+                        <span>{{ bookmark.document.classroom.subject }}</span>
+                        <span>&bull;</span>
+                        <span>{{ bookmark.created_at.strftime('%d %b %Y at %I:%M %p') }}</span>
+                    </div>
+                    {% if bookmark.note %}
+                        <div class="bookmark-note">{{ bookmark.note }}</div>
+                    {% endif %}
+                </div>
+                <a href="{{ url_for('view_document', document_id=bookmark.document.id) }}#page={{ bookmark.page_number }}" class="btn btn-primary btn-sm">Continue Reading &rarr;</a>
+            </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <div class="empty-state">
+            <h3>No bookmarks yet</h3>
+            <p>Open any PDF document and save a page bookmark to keep key sections handy.</p>
+            <a href="{{ url_for('student_materials') }}" class="btn btn-primary" style="margin-top: 12px;">Browse Materials</a>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

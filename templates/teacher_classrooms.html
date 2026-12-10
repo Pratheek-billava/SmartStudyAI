@@ -1,75 +1,52 @@
-{% extends "base.html" %}
+{% extends "_sidebar_layout.html" %}
 
-{% block title %}My Classrooms - SmartStudy AI{% endblock %}
+{% block title %}My Classrooms — SmartStudyAI{% endblock %}
 
-{% block navbar %}
-<div class="topbar-wrap">
-    <nav class="topbar">
-        <a href="{{ url_for('teacher_dashboard') }}" class="brand">
-            <span class="brand-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            </span>
-            <span>SmartStudy AI</span>
-        </a>
-        <div class="topbar-actions">
-            <a href="{{ url_for('create_classroom') }}" class="btn btn-primary btn-sm">+ Create Classroom</a>
-            <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
-        </div>
-    </nav>
-</div>
-{% endblock %}
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Educator Directory</span>
+        <h1 class="page-title">My Classrooms</h1>
+        <p class="page-subtitle">Manage your classes, copy student share links, and upload lecture notes.</p>
+    </div>
+    <a href="{{ url_for('create_classroom') }}" class="btn btn-primary btn-sm">+ Create Classroom</a>
+</header>
 
-{% block content %}
-<main class="page-shell">
-    <header class="page-header">
-        <div>
-            <span class="page-eyebrow">Educator Directory</span>
-            <h1 class="page-title">My Classrooms</h1>
-            <p class="page-subtitle">Manage your classes, invite codes, and uploaded lecture PDFs.</p>
-        </div>
-    </header>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <ul class="flash-list">
-                {% for category, message in messages %}
-                    <li class="flash-item flash-{{ category }}">{{ message }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    {% endwith %}
-
-    {% if classrooms %}
-        <div class="grid-2 perspective-grid">
-            {% for classroom in classrooms %}
-                <div class="card-3d tilt-card is-interactive doc-card">
-                    <div class="depth-pop-sm">
-                        <div class="doc-card-top">
-                            <div>
-                                <span class="badge badge-teal" style="margin-bottom: 8px;">{{ classroom.subject }}</span>
-                                <h3 style="margin: 0 0 6px 0; font-size: 18px;">{{ classroom.name }}</h3>
-                            </div>
-                            <span class="code-chip">{{ classroom.code }}</span>
-                        </div>
-                        <div class="item-meta" style="margin-bottom: 12px;">
-                            <span>Created {{ classroom.created_at.strftime('%d %b %Y') }}</span>
-                            <span>&bull;</span>
-                            <span>{{ classroom.documents|length }} materials</span>
-                        </div>
-                        {% if classroom.description %}
-                            <p style="font-size: 13.5px; color: var(--text-secondary); margin: 0 0 18px 0;">{{ classroom.description }}</p>
-                        {% endif %}
+{% if classrooms %}
+    <div class="grid-2">
+        {% for classroom in classrooms %}
+            <article class="card card--interactive" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                <div>
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                        <span class="badge badge-sage">{{ classroom.subject }}</span>
+                        <span class="code-chip">{{ classroom.code }}</span>
                     </div>
-                    <a href="{{ url_for('teacher_classroom_detail', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm">Manage Classroom &rarr;</a>
+                    <h3 style="font-size: 18px; margin-bottom: 6px;">{{ classroom.name }}</h3>
+                    <div class="item-meta" style="margin-bottom: 10px;">
+                        <span>{{ classroom.members|length }} students</span>
+                        <span>&bull;</span>
+                        <span>{{ classroom.documents|length }} PDFs</span>
+                        <span>&bull;</span>
+                        <span>Created {{ classroom.created_at.strftime('%d %b %Y') }}</span>
+                    </div>
+                    {% if classroom.description %}
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">{{ classroom.description }}</p>
+                    {% endif %}
                 </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="card-3d empty-state">
-            <h3>No classrooms yet</h3>
-            <p>Create your first classroom to start sharing materials with students.</p>
-            <a href="{{ url_for('create_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">Create Classroom</a>
-        </div>
-    {% endif %}
-</main>
+
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="{{ url_for('teacher_classroom_detail', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm" style="flex: 1;">Manage Class</a>
+                    <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn btn-soft btn-sm">+ Upload</a>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ url_for('join_classroom_by_link', code=classroom.code, _external=True) }}">Copy Link</button>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card empty-state">
+        <h3>No classrooms yet</h3>
+        <p>Create your first classroom to start sharing PDF lecture notes with students.</p>
+        <a href="{{ url_for('create_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">+ Create Classroom</a>
+    </div>
+{% endif %}
 {% endblock %}

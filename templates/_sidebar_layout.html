@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Sidebar Navigation">
+        <div class="sidebar-brand-row">
+            <a href="{{ url_for('teacher_dashboard' if current_user.role == 'teacher' else 'student_dashboard') }}" class="brand">
+                <span class="brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                </span>
+                <span class="brand-text">SmartStudyAI</span>
+            </a>
+            <button type="button" id="sidebar-collapse-btn" class="sidebar-collapse-btn" aria-label="Toggle sidebar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            {% set ep = request.endpoint %}
+            {% if current_user.role == 'student' %}
+                <span class="sidebar-section-label">Workspace</span>
+                <a href="{{ url_for('student_dashboard') }}" class="nav-item {{ 'active' if ep == 'student_dashboard' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="{{ url_for('student_classrooms') }}" class="nav-item {{ 'active' if ep in ['student_classrooms', 'student_classroom_detail'] else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    <span class="nav-label">My Learning</span>
+                </a>
+                <a href="{{ url_for('student_materials') }}" class="nav-item {{ 'active' if ep == 'student_materials' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                    <span class="nav-label">Study Materials</span>
+                </a>
+                <a href="{{ url_for('student_ai_assistant') }}" class="nav-item {{ 'active' if ep == 'student_ai_assistant' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    <span class="nav-label">AI Assistant</span>
+                </a>
+
+                <span class="sidebar-section-label">Practice &amp; Notes</span>
+                <a href="{{ url_for('student_bookmarks') }}" class="nav-item {{ 'active' if ep == 'student_bookmarks' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                    <span class="nav-label">Bookmarks</span>
+                </a>
+                <a href="{{ url_for('student_mock_tests') }}" class="nav-item {{ 'active' if ep == 'student_mock_tests' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    <span class="nav-label">Mock Tests</span>
+                </a>
+                <a href="{{ url_for('join_classroom') }}" class="nav-item {{ 'active' if ep == 'join_classroom' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span class="nav-label">Shared Notes</span>
+                </a>
+            {% else %}
+                <span class="sidebar-section-label">Educator</span>
+                <a href="{{ url_for('teacher_dashboard') }}" class="nav-item {{ 'active' if ep == 'teacher_dashboard' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="{{ url_for('teacher_classrooms') }}" class="nav-item {{ 'active' if ep in ['teacher_classrooms', 'teacher_classroom_detail'] else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                    <span class="nav-label">My Classrooms</span>
+                </a>
+                <a href="{{ url_for('teacher_materials') }}" class="nav-item {{ 'active' if ep in ['teacher_materials', 'upload_document'] else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+                    <span class="nav-label">Shared Notes</span>
+                </a>
+                <a href="{{ url_for('create_classroom') }}" class="nav-item {{ 'active' if ep == 'create_classroom' else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    <span class="nav-label">Create Class</span>
+                </a>
+            {% endif %}
+
+            <span class="sidebar-section-label">Account</span>
+            <a href="{{ url_for('profile') }}" class="nav-item {{ 'active' if ep == 'profile' else '' }}">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                <span class="nav-label">Profile &amp; Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="{{ url_for('profile') }}" class="sidebar-user-card">
+                <span class="avatar-circle">{{ current_user.name[0]|upper }}</span>
+                <div class="sidebar-user-meta">
+                    <div class="sidebar-user-name">{{ current_user.name }}</div>
+                    <div class="sidebar-user-role">{{ current_user.role }}</div>
+                </div>
+            </a>
+            <a href="{{ url_for('logout') }}" class="nav-item" style="color: var(--pastel-rose-ink);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+                <span class="nav-label">Sign out</span>
+            </a>
+        </div>
+    </aside>
+
+    <div class="app-main">
+        <header class="app-topbar">
+            <div class="topbar-left">
+                <button type="button" id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open menu">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+                </button>
+                <form action="{{ url_for('student_materials' if current_user.role == 'student' else 'teacher_materials') }}" method="GET" class="topbar-search">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--text-faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Search study materials...">
+                </form>
+            </div>
+
+            <div class="topbar-right">
+                {% if current_user.role == 'student' %}
+                    <a href="{{ url_for('student_ai_assistant') }}" class="ai-pill-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        <span>AI Assistant</span>
+                    </a>
+                    <a href="{{ url_for('student_bookmarks') }}" class="icon-btn" title="Bookmarks" aria-label="Bookmarks">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('create_classroom') }}" class="ai-pill-btn">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                        <span>New Classroom</span>
+                    </a>
+                {% endif %}
+                <a href="{{ url_for('profile') }}" class="avatar-circle" title="Profile &amp; Settings">{{ current_user.name[0]|upper }}</a>
+            </div>
+        </header>
+
+        <main class="workspace-content {% block container_class %}{% endblock %}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <ul class="flash-list">
+                        {% for category, message in messages %}
+                            <li class="flash-item flash-{{ category }}">{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% endwith %}
+
+            {% block workspace %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

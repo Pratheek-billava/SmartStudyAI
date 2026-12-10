@@ -122,6 +122,34 @@ def logout():
     flash("You have been logged out.", "success")
     return redirect(url_for("home"))
 
+def _get_student_workspace_data(student_id):
+    """Collect real classrooms, documents, bookmarks, and reading history for a student."""
+    memberships = ClassroomMember.query.filter_by(student_id=student_id).all()
+    classroom_ids = [m.classroom_id for m in memberships]
+
+    if classroom_ids:
+        all_documents = (
+            Document.query.filter(Document.classroom_id.in_(classroom_ids))
+            .order_by(Document.uploaded_at.desc())
+            .all()
+        )
+    else:
+        all_documents = []
+
+    bookmarks = (
+        Bookmark.query.filter_by(student_id=student_id)
+        .order_by(Bookmark.created_at.desc())
+        .all()
+    )
+    reading_history = (
+        ReadingHistory.query.filter_by(student_id=student_id)
+        .order_by(ReadingHistory.updated_at.desc())
+        .all()
+    )
+    history_map = {h.document_id: h for h in reading_history}
+    return memberships, all_documents, bookmarks, reading_history, history_map
+
+
 @app.route("/student/dashboard")
 @login_required
 def student_dashboard():
@@ -129,17 +157,104 @@ def student_dashboard():
         flash("Access denied. Students only.", "error")
         return redirect(url_for("home"))
 
-    memberships = ClassroomMember.query.filter_by(student_id=current_user.id).all()
+    memberships, all_documents, bookmarks, reading_history, history_map = _get_student_workspace_data(current_user.id)
+    total_documents = len(all_documents)
 
-    # Count total documents across all joined classrooms
-    total_documents = 0
-    for m in memberships:
-        total_documents += Document.query.filter_by(classroom_id=m.classroom_id).count()
+    classroom_chart = []
+    max_docs = max((len(m.classroom.documents) for m in memberships), default=1) or 1
+    for m in memberships[:8]:
+        doc_count = len(m.classroom.documents)
+        read_count = sum(1 for d in m.classroom.documents if d.id in history_map)
+        classroom_chart.append({
+            "name": m.classroom.name,
+            "subject": m.classroom.subject,
+            "doc_count": doc_count,
+            "read_count": read_count,
+            "doc_pct": max(14, int((doc_count / max_docs) * 100)) if doc_count else 8,
+            "read_pct": max(10, int((read_count / max_docs) * 100)) if read_count else 0,
+        })
 
-    return render_template("student_dashboard.html",
-                          user=current_user,
-                          memberships=memberships,
-                          total_documents=total_documents)
+    return render_template(
+        "student_dashboard.html",
+        user=current_user,
+        memberships=memberships,
+        total_documents=total_documents,
+        recent_documents=all_documents[:6],
+        recent_history=reading_history[:4],
+        recent_bookmarks=bookmarks[:5],
+        total_bookmarks=len(bookmarks),
+        total_reading_sessions=len(reading_history),
+        history_map=history_map,
+        classroom_chart=classroom_chart,
+    )
+
+
+@app.route("/student/materials")
+@login_required
+def student_materials():
+    if current_user.role != "student":
+        flash("Access denied. Students only.", "error")
+        return redirect(url_for("home"))
+
+    memberships, all_documents, bookmarks, _, history_map = _get_student_workspace_data(current_user.id)
+    q = request.args.get("q", "").strip().lower()
+    classroom_filter = request.args.get("classroom_id", type=int)
+
+    filtered_docs = all_documents
+    if classroom_filter:
+        filtered_docs = [d for d in filtered_docs if d.classroom_id == classroom_filter]
+    if q:
+        filtered_docs = [
+            d for d in filtered_docs
+            if q in d.title.lower()
+            or (d.description and q in d.description.lower())
+            or q in d.classroom.name.lower()
+            or q in d.classroom.subject.lower()
+        ]
+
+    bookmarked_doc_ids = {b.document_id for b in bookmarks}
+    return render_template(
+        "student_materials.html",
+        documents=filtered_docs,
+        memberships=memberships,
+        history_map=history_map,
+        bookmarked_doc_ids=bookmarked_doc_ids,
+        query=request.args.get("q", ""),
+        selected_classroom=classroom_filter,
+    )
+
+
+@app.route("/student/ai-assistant")
+@login_required
+def student_ai_assistant():
+    if current_user.role != "student":
+        flash("Access denied. Students only.", "error")
+        return redirect(url_for("home"))
+
+    memberships, all_documents, _, reading_history, history_map = _get_student_workspace_data(current_user.id)
+    return render_template(
+        "student_ai_assistant.html",
+        documents=all_documents,
+        memberships=memberships,
+        recent_history=reading_history[:4],
+        history_map=history_map,
+    )
+
+
+@app.route("/student/mock-tests")
+@login_required
+def student_mock_tests():
+    if current_user.role != "student":
+        flash("Access denied. Students only.", "error")
+        return redirect(url_for("home"))
+
+    memberships, all_documents, _, _, history_map = _get_student_workspace_data(current_user.id)
+    return render_template(
+        "student_mock_tests.html",
+        documents=all_documents,
+        memberships=memberships,
+        history_map=history_map,
+    )
 
 def _get_teacher_classroom_stats(teacher_id):
     """Return classrooms, total enrolled students, and total uploaded documents for a teacher."""
@@ -159,6 +274,12 @@ def teacher_dashboard():
         return redirect(url_for("home"))
 
     classrooms, total_students, total_documents = _get_teacher_classroom_stats(current_user.id)
+    recent_documents = (
+        Document.query.filter_by(teacher_id=current_user.id)
+        .order_by(Document.uploaded_at.desc())
+        .limit(6)
+        .all()
+    )
 
     return render_template(
         "teacher_dashboard.html",
@@ -166,7 +287,58 @@ def teacher_dashboard():
         classrooms=classrooms,
         total_students=total_students,
         total_documents=total_documents,
+        recent_documents=recent_documents,
     )
+
+
+@app.route("/teacher/materials")
+@login_required
+def teacher_materials():
+    if current_user.role != "teacher":
+        flash("Access denied.", "error")
+        return redirect(url_for("home"))
+
+    classrooms = Classroom.query.filter_by(teacher_id=current_user.id).order_by(Classroom.created_at.desc()).all()
+    q = request.args.get("q", "").strip().lower()
+    classroom_filter = request.args.get("classroom_id", type=int)
+
+    docs_query = Document.query.filter_by(teacher_id=current_user.id)
+    if classroom_filter:
+        docs_query = docs_query.filter_by(classroom_id=classroom_filter)
+    documents = docs_query.order_by(Document.uploaded_at.desc()).all()
+
+    if q:
+        documents = [
+            d for d in documents
+            if q in d.title.lower()
+            or (d.description and q in d.description.lower())
+            or q in d.classroom.name.lower()
+            or q in d.classroom.subject.lower()
+        ]
+
+    return render_template(
+        "teacher_materials.html",
+        classrooms=classrooms,
+        documents=documents,
+        query=request.args.get("q", ""),
+        selected_classroom=classroom_filter,
+    )
+
+
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    if request.method == "POST":
+        new_name = request.form.get("name", "").strip()
+        if not new_name:
+            flash("Name cannot be empty.", "error")
+            return redirect(url_for("profile"))
+        current_user.name = new_name
+        db.session.commit()
+        flash("Profile updated successfully.", "success")
+        return redirect(url_for("profile"))
+
+    return render_template("profile.html", user=current_user)
 
 @app.route("/teacher/classroom/create", methods=["GET", "POST"])
 @login_required
@@ -228,12 +400,23 @@ def teacher_classroom_detail(classroom_id):
 
     return render_template("teacher_classroom_detail.html",classroom=classroom, members=members,documents=documents)
 
+@app.route("/join/<code>")
+@login_required
+def join_classroom_by_link(code):
+    if current_user.role != "student":
+        flash("Please sign in with a student account to join a classroom.", "error")
+        return redirect(url_for("home"))
+    return redirect(url_for("join_classroom", code=code.strip().upper()))
+
+
 @app.route("/student/classroom/join", methods=["GET", "POST"])
 @login_required
 def join_classroom():
     if current_user.role != "student":
         flash("Access denied.", "error")
         return redirect(url_for("home"))
+
+    prefill_code = request.args.get("code", "").strip().upper()
 
     if request.method == "POST":
         code = request.form.get("code", "").strip().upper()
@@ -263,7 +446,7 @@ def join_classroom():
         flash(f"Joined '{classroom.name}' successfully!", "success")
         return redirect(url_for("student_classrooms"))
 
-    return render_template("join_classroom.html")
+    return render_template("join_classroom.html", prefill_code=prefill_code)
 
 @app.route("/student/classrooms")
 @login_required

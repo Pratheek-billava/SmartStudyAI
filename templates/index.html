@@ -1,129 +1,117 @@
 {% extends "base.html" %}
 
-{% block title %}SmartStudy AI — Minimalist Learning Companion{% endblock %}
+{% block title %}SmartStudyAI — AI-Powered Learning Platform{% endblock %}
 
-{% block navbar %}
-<div class="topbar-wrap">
-    <nav class="topbar">
+{% block content %}
+<header class="public-header">
+    <div class="public-header__inner">
         <a href="{{ url_for('home') }}" class="brand">
             <span class="brand-mark">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
             </span>
-            <span>SmartStudy AI</span>
+            <span>SmartStudyAI</span>
         </a>
-        <div class="topbar-actions">
-            <a href="{{ url_for('login') }}" class="nav-pill">Sign in</a>
-            <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Get Started</a>
-        </div>
-    </nav>
-</div>
-{% endblock %}
 
-{% block content %}
-<main class="page-shell">
-    <section class="hero-grid">
+        <div class="public-nav-links">
+            {% if current_user.is_authenticated %}
+                <a href="{{ url_for('teacher_dashboard' if current_user.role == 'teacher' else 'student_dashboard') }}" class="btn btn-primary btn-sm">Open Workspace &rarr;</a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">Sign in</a>
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Get Started</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
+
+<main class="landing-container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <ul class="flash-list">
+                {% for category, message in messages %}
+                    <li class="flash-item flash-{{ category }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endwith %}
+
+    <section class="landing-hero">
         <div>
-            <span class="page-eyebrow">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-                AI-Powered Study Workspace
-            </span>
-            <h1 class="hero-title">
-                Study deeper, with <span class="hero-gradient-text">clarity and focus.</span>
+            <span class="badge badge-blue" style="margin-bottom: 14px;">AI-Powered EdTech Workspace</span>
+            <h1 class="landing-title">
+                Understand lecture PDFs faster, with calm focus.
             </h1>
-            <p class="hero-lead">
-                Turn lecture PDFs into concise summaries, interactive Q&amp;A sessions, and instant practice tests inside a calm, distraction-free classroom.
+            <p class="landing-lead">
+                Upload notes and textbooks, generate clear AI summaries, ask questions directly from your documents, bookmark key pages, and practice with instant mock tests.
             </p>
-            <div class="hero-cta">
-                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">
-                    Get Started — Register
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-                </a>
-                <a href="{{ url_for('login') }}" class="btn btn-secondary btn-lg">Login</a>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                {% if current_user.is_authenticated %}
+                    <a href="{{ url_for('teacher_dashboard' if current_user.role == 'teacher' else 'student_dashboard') }}" class="btn btn-primary btn-lg">Go to Dashboard &rarr;</a>
+                {% else %}
+                    <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg">Create Free Account &rarr;</a>
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary btn-lg">Sign In</a>
+                {% endif %}
             </div>
         </div>
 
-        <!-- 3D Spatial Preview Stack -->
-        <div class="stage-3d" aria-hidden="true">
-            <div class="spatial-stack">
-                <div class="stack-layer stack-back"></div>
-                <div class="stack-layer stack-mid"></div>
-                <div class="stack-layer stack-front">
-                    <div class="stack-chip-row">
-                        <span class="badge badge-indigo">AI Summary</span>
-                        <span class="badge badge-teal">94% Mastery</span>
-                    </div>
-                    <div>
-                        <div style="font-weight: 700; font-size: 16px; margin-bottom: 4px; color: var(--text-primary);">Machine Learning — Ch. 4</div>
-                        <div style="font-size: 12.5px; color: var(--text-muted); margin-bottom: 14px;">3 key concepts extracted • 5 practice MCQs ready</div>
-                        <div class="mini-bars">
-                            <div class="mini-bar"><span style="width: 82%;"></span></div>
-                            <div class="mini-bar"><span style="width: 64%;"></span></div>
-                            <div class="mini-bar"><span style="width: 91%;"></span></div>
-                        </div>
-                    </div>
-                    <div class="stack-chip-row" style="font-size: 12px; color: var(--text-muted);">
-                        <span>Ask AI Assistant</span>
-                        <span style="color: var(--accent); font-weight: 600;">Ready &rarr;</span>
-                    </div>
-                    <div class="floating-pill-3d">
-                        <span style="width: 10px; height: 10px; border-radius: 50%; background: var(--teal);"></span>
-                        <span>Instant PDF Test Generated</span>
-                    </div>
+        <!-- Reference-inspired SaaS Dashboard Preview Card -->
+        <div class="card" style="padding: 18px;" aria-hidden="true">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+                <div style="font-size: 13px; font-weight: 600; color: var(--text-navy);">Learning Workspace</div>
+                <span class="ai-pill-btn" style="padding: 5px 11px; font-size: 12px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    AI Assistant
+                </span>
+            </div>
+
+            <div class="hero-metric-card" style="min-height: 136px; margin-bottom: 14px;">
+                <div>
+                    <div class="hero-metric-card__label">Active Study Session</div>
+                    <div class="hero-metric-card__value" style="font-size: 28px;">Neural Networks</div>
+                </div>
+                <span class="hero-metric-pill" style="pointer-events: none;">Resume Reading &rarr;</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                <div class="kpi-tile kpi-tile--blue" style="padding: 12px;">
+                    <div class="kpi-tile__title">Summaries</div>
+                    <div class="kpi-tile__value" style="font-size: 22px;">Instant</div>
+                </div>
+                <div class="kpi-tile kpi-tile--sage" style="padding: 12px;">
+                    <div class="kpi-tile__title">Mock Tests</div>
+                    <div class="kpi-tile__value" style="font-size: 22px;">5 MCQs</div>
+                </div>
+                <div class="kpi-tile kpi-tile--cream" style="padding: 12px;">
+                    <div class="kpi-tile__title">Bookmarks</div>
+                    <div class="kpi-tile__value" style="font-size: 22px;">Synced</div>
                 </div>
             </div>
         </div>
     </section>
 
-    <section class="grid-cards perspective-grid">
-        <div class="card-3d tilt-card is-interactive">
-            <div class="icon-3d icon-indigo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
-            </div>
-            <div class="depth-pop-sm">
-                <h4 style="margin-bottom: 6px;">AI Study Assistant</h4>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">Ask questions, get clear explanations, and generate structured summaries directly from your textbooks.</p>
-            </div>
-        </div>
+    <section class="grid-cards">
+        <article class="card card--interactive">
+            <span class="badge badge-blue" style="margin-bottom: 12px;">AI Summaries &amp; Q&amp;A</span>
+            <h3 style="font-size: 17px; margin-bottom: 8px;">Ask Anything From Your PDFs</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">Generate structured chapter overviews and get accurate answers grounded strictly in your uploaded lecture materials.</p>
+        </article>
 
-        <div class="card-3d tilt-card is-interactive">
-            <div class="icon-3d icon-teal">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-            </div>
-            <div class="depth-pop-sm">
-                <h4 style="margin-bottom: 6px;">Smart PDF Reader</h4>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">Read course textbooks online with automatic reading progress tracking and quick bookmarks.</p>
-            </div>
-        </div>
+        <article class="card card--interactive">
+            <span class="badge badge-sage" style="margin-bottom: 12px;">Smart Mock Tests</span>
+            <h3 style="font-size: 17px; margin-bottom: 8px;">Practice Right After Studying</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">Create multiple-choice quizzes directly from any study PDF with a built-in timer, instant grading, and explanations.</p>
+        </article>
 
-        <div class="card-3d tilt-card is-interactive">
-            <div class="icon-3d icon-violet">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            </div>
-            <div class="depth-pop-sm">
-                <h4 style="margin-bottom: 6px;">AI Smart Tests</h4>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">Auto-generated MCQs from studied materials with instant scoring and concise explanations.</p>
-            </div>
-        </div>
+        <article class="card card--interactive">
+            <span class="badge badge-lavender" style="margin-bottom: 12px;">Bookmarks &amp; Resume</span>
+            <h3 style="font-size: 17px; margin-bottom: 8px;">Pick Up Where You Left Off</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">Save important page numbers with personal study notes and automatically resume from your last read page.</p>
+        </article>
 
-        <div class="card-3d tilt-card is-interactive">
-            <div class="icon-3d icon-indigo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            </div>
-            <div class="depth-pop-sm">
-                <h4 style="margin-bottom: 6px;">Teacher–Student Collaboration</h4>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">Teachers share pre-lecture notes by classroom code so students arrive prepared for class.</p>
-            </div>
-        </div>
-
-        <div class="card-3d tilt-card is-interactive">
-            <div class="icon-3d icon-teal">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-            </div>
-            <div class="depth-pop-sm">
-                <h4 style="margin-bottom: 6px;">Performance Analytics</h4>
-                <p style="margin: 0; font-size: 13.5px; color: var(--text-muted);">Track weak topics and monitor comprehension across your joined subjects.</p>
-            </div>
-        </div>
+        <article class="card card--interactive">
+            <span class="badge badge-cream" style="margin-bottom: 12px;">Teacher Sharing</span>
+            <h3 style="font-size: 17px; margin-bottom: 8px;">Classroom Codes &amp; Links</h3>
+            <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">Teachers create classrooms, upload PDF lecture notes, and share one-click invite links with their students.</p>
+        </article>
     </section>
 </main>
 {% endblock %}

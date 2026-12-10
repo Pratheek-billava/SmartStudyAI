@@ -1,76 +1,47 @@
-{% extends "base.html" %}
+{% extends "_sidebar_layout.html" %}
 
-{% block title %}My Classrooms - SmartStudy AI{% endblock %}
+{% block title %}My Learning — SmartStudyAI{% endblock %}
 
-{% block navbar %}
-<div class="topbar-wrap">
-    <nav class="topbar">
-        <a href="{{ url_for('student_dashboard') }}" class="brand">
-            <span class="brand-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            </span>
-            <span>SmartStudy AI</span>
-        </a>
-        <div class="topbar-actions">
-            <a href="{{ url_for('student_bookmarks') }}" class="nav-pill">Bookmarks</a>
-            <a href="{{ url_for('join_classroom') }}" class="btn btn-primary btn-sm">+ Join Classroom</a>
-            <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary btn-sm">&larr; Dashboard</a>
-        </div>
-    </nav>
-</div>
-{% endblock %}
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">My Learning</span>
+        <h1 class="page-title">Enrolled Classrooms</h1>
+        <p class="page-subtitle">Browse your joined subjects, lecture notes, and AI study materials.</p>
+    </div>
+    <a href="{{ url_for('join_classroom') }}" class="btn btn-primary btn-sm">+ Join Classroom</a>
+</header>
 
-{% block content %}
-<main class="page-shell">
-    <header class="page-header">
-        <div>
-            <span class="page-eyebrow">Student Library</span>
-            <h1 class="page-title">My Classrooms</h1>
-            <p class="page-subtitle">Access shared lecture notes, PDFs, and AI study tools.</p>
-        </div>
-    </header>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <ul class="flash-list">
-                {% for category, message in messages %}
-                    <li class="flash-item flash-{{ category }}">{{ message }}</li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    {% endwith %}
-
-    {% if memberships %}
-        <div class="grid-2 perspective-grid">
-            {% for membership in memberships %}
-                <div class="card-3d tilt-card is-interactive doc-card">
-                    <div class="depth-pop-sm">
-                        <div class="doc-card-top">
-                            <div>
-                                <span class="badge badge-indigo" style="margin-bottom: 8px;">{{ membership.classroom.subject }}</span>
-                                <h3 style="margin: 0 0 6px 0; font-size: 18px;">{{ membership.classroom.name }}</h3>
-                            </div>
-                            <span class="code-chip">{{ membership.classroom.code }}</span>
-                        </div>
-                        <div class="item-meta" style="margin-bottom: 12px;">
-                            <span>Joined {{ membership.joined_at.strftime('%d %b %Y') }}</span>
-                            <span>&bull;</span>
-                            <span>{{ membership.classroom.documents|length }} materials</span>
-                        </div>
-                        {% if membership.classroom.description %}
-                            <p style="font-size: 13.5px; color: var(--text-secondary); margin: 0 0 18px 0;">{{ membership.classroom.description }}</p>
-                        {% endif %}
+{% if memberships %}
+    <div class="grid-2">
+        {% for membership in memberships %}
+            <article class="card card--interactive" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+                <div>
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px;">
+                        <span class="badge badge-blue">{{ membership.classroom.subject }}</span>
+                        <span class="code-chip">{{ membership.classroom.code }}</span>
                     </div>
-                    <a href="{{ url_for('student_classroom_detail', classroom_id=membership.classroom.id) }}" class="btn btn-primary btn-sm">View Materials &rarr;</a>
+                    <h3 style="font-size: 18px; margin-bottom: 6px;">{{ membership.classroom.name }}</h3>
+                    <div class="item-meta" style="margin-bottom: 10px;">
+                        <span>Prof. {{ membership.classroom.teacher.name }}</span>
+                        <span>&bull;</span>
+                        <span>{{ membership.classroom.documents|length }} materials</span>
+                        <span>&bull;</span>
+                        <span>Joined {{ membership.joined_at.strftime('%d %b %Y') }}</span>
+                    </div>
+                    {% if membership.classroom.description %}
+                        <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">{{ membership.classroom.description }}</p>
+                    {% endif %}
                 </div>
-            {% endfor %}
-        </div>
-    {% else %}
-        <div class="card-3d empty-state">
-            <h3>No classrooms yet</h3>
-            <p>Join a classroom using the code provided by your teacher.</p>
-            <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">Join Classroom</a>
-        </div>
-    {% endif %}
-</main>
+                <a href="{{ url_for('student_classroom_detail', classroom_id=membership.classroom.id) }}" class="btn btn-primary btn-sm">Open Classroom &rarr;</a>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card empty-state">
+        <h3>No classrooms joined yet</h3>
+        <p>Enter a classroom code shared by your teacher to unlock study materials.</p>
+        <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">+ Join Classroom</a>
+    </div>
+{% endif %}
 {% endblock %}

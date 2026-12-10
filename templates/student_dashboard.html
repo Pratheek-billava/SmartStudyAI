@@ -1,184 +1,298 @@
-{% extends "base.html" %}
+{% extends "_sidebar_layout.html" %}
 
-{% block title %}Student Dashboard - SmartStudy AI{% endblock %}
+{% block title %}Student Dashboard — SmartStudyAI{% endblock %}
 
-{% block navbar %}
-<div class="topbar-wrap">
-    <nav class="topbar">
-        <a href="{{ url_for('student_dashboard') }}" class="brand">
-            <span class="brand-mark">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-            </span>
-            <span>SmartStudy AI</span>
-        </a>
-        <div class="topbar-actions">
-            <a href="{{ url_for('student_classrooms') }}" class="nav-pill">My Classrooms</a>
-            <a href="{{ url_for('student_bookmarks') }}" class="nav-pill">Bookmarks</a>
-            <a href="{{ url_for('join_classroom') }}" class="btn btn-primary btn-sm">+ Join Class</a>
-            <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm">Logout</a>
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Student Workspace</span>
+        <h1 class="page-title">Welcome back, {{ user.name }}</h1>
+        <p class="page-subtitle">Quickly resume reading, review your classrooms, and launch AI study sessions.</p>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <a href="{{ url_for('join_classroom') }}" class="btn btn-secondary btn-sm">+ Join Classroom</a>
+        <a href="{{ url_for('student_mock_tests') }}" class="btn btn-primary btn-sm">Start Mock Test</a>
+    </div>
+</header>
+
+<!-- Top Bento Row: Vibrant Blue Hero Card + Pastel KPI Tray (Reference Inspired) -->
+<section class="bento-top">
+    {% if recent_history %}
+        {% set latest = recent_history[0] %}
+        <div class="hero-metric-card">
+            <div>
+                <div class="hero-metric-card__label">Continue Learning</div>
+                <div class="hero-metric-card__value">Page {{ latest.last_page }}</div>
+                <div class="hero-metric-card__sub" title="{{ latest.document.title }}">{{ latest.document.title }}</div>
+            </div>
+            <a href="{{ url_for('view_document', document_id=latest.document.id) }}#page={{ latest.last_page }}" class="hero-metric-pill">
+                Resume Reading &rarr;
+            </a>
         </div>
-    </nav>
-</div>
-{% endblock %}
-
-{% block content %}
-<main class="page-shell">
-    <header class="page-header">
-        <div>
-            <span class="page-eyebrow">Student Workspace</span>
-            <h1 class="page-title">Welcome back, {{ user.name }}</h1>
-            <p class="page-subtitle">Your personal AI-powered learning companion is ready.</p>
+    {% elif recent_documents %}
+        {% set first_doc = recent_documents[0] %}
+        <div class="hero-metric-card">
+            <div>
+                <div class="hero-metric-card__label">Recommended Next</div>
+                <div class="hero-metric-card__value">{{ first_doc.classroom.subject }}</div>
+                <div class="hero-metric-card__sub" title="{{ first_doc.title }}">{{ first_doc.title }}</div>
+            </div>
+            <a href="{{ url_for('view_document', document_id=first_doc.id) }}" class="hero-metric-pill">
+                Open with AI &rarr;
+            </a>
         </div>
-    </header>
+    {% else %}
+        <div class="hero-metric-card">
+            <div>
+                <div class="hero-metric-card__label">Get Started</div>
+                <div class="hero-metric-card__value">Join Class</div>
+                <div class="hero-metric-card__sub">Enter a teacher code to unlock notes &amp; AI tools</div>
+            </div>
+            <a href="{{ url_for('join_classroom') }}" class="hero-metric-pill">
+                Join Classroom &rarr;
+            </a>
+        </div>
+    {% endif %}
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            <ul class="flash-list">
-                {% for category, message in messages %}
-                    <li class="flash-item flash-{{ category }}">{{ message }}</li>
+    <div class="kpi-tray">
+        <div class="kpi-tile kpi-tile--blue">
+            <div class="kpi-tile__top">
+                <span class="kpi-tile__title">Joined Classrooms</span>
+                <span class="kpi-tile__icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                </span>
+            </div>
+            <div class="kpi-tile__value">{{ '%02d'|format(memberships|length) }}</div>
+            <div class="kpi-tile__meta">Active enrolled courses</div>
+        </div>
+
+        <div class="kpi-tile kpi-tile--sage">
+            <div class="kpi-tile__top">
+                <span class="kpi-tile__title">Study Materials</span>
+                <span class="kpi-tile__icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+            </div>
+            <div class="kpi-tile__value">{{ '%02d'|format(total_documents) }}</div>
+            <div class="kpi-tile__meta">PDF notes &amp; textbooks</div>
+        </div>
+
+        <div class="kpi-tile kpi-tile--cream">
+            <div class="kpi-tile__top">
+                <span class="kpi-tile__title">Bookmarks Saved</span>
+                <span class="kpi-tile__icon">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                </span>
+            </div>
+            <div class="kpi-tile__value">{{ '%02d'|format(total_bookmarks) }}</div>
+            <div class="kpi-tile__meta">{{ total_reading_sessions }} documents opened</div>
+        </div>
+    </div>
+</section>
+
+<!-- Middle Row: Classroom Material Breakdown Bar Chart + Study Progress Donut -->
+<section class="bento-analytics">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Subject Materials Overview</h2>
+            <div style="display: flex; align-items: center; gap: 14px; font-size: 12px; color: var(--text-muted);">
+                <span class="legend-item"><span class="legend-dot" style="background: #3B82F6;"></span>Uploaded PDFs</span>
+                <span class="legend-item"><span class="legend-dot" style="background: #22C55E;"></span>Opened</span>
+            </div>
+        </div>
+
+        {% if classroom_chart %}
+            <div class="bar-chart">
+                {% for item in classroom_chart %}
+                <div class="bar-col" title="{{ item.name }}: {{ item.doc_count }} PDFs, {{ item.read_count }} opened">
+                    <div class="bar-track">
+                        <div class="bar-fill-top" style="height: {{ item.doc_pct }}%;"></div>
+                        {% if item.read_count > 0 %}
+                            <div class="bar-fill-bottom" style="height: {{ item.read_pct }}%;"></div>
+                        {% endif %}
+                    </div>
+                    <span class="bar-label">{{ item.subject }}</span>
+                </div>
                 {% endfor %}
-            </ul>
+            </div>
+        {% else %}
+            <div class="empty-state" style="padding: 36px 16px;">
+                <p style="margin: 0 0 12px;">Join a classroom to visualize your subjects and study materials.</p>
+                <a href="{{ url_for('join_classroom') }}" class="btn btn-soft btn-sm">+ Join Classroom</a>
+            </div>
         {% endif %}
-    {% endwith %}
+    </div>
 
-    <section class="stats-row">
-        <div class="card-3d tilt-card is-interactive stat-card">
-            <div class="depth-pop-sm">
-                <div class="stat-value">{{ memberships|length }}</div>
-                <div class="stat-label">Joined Classrooms</div>
-            </div>
-            <div class="icon-3d icon-indigo" style="margin-bottom: 0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-            </div>
+    <div class="card">
+        <div class="card-header" style="margin-bottom: 12px;">
+            <h2 class="card-title">Study Summary</h2>
         </div>
 
-        <div class="card-3d tilt-card is-interactive stat-card">
-            <div class="depth-pop-sm">
-                <div class="stat-value">{{ total_documents }}</div>
-                <div class="stat-label">Available Materials</div>
-            </div>
-            <div class="icon-3d icon-teal" style="margin-bottom: 0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
-            </div>
+        <div class="segmented" role="tablist">
+            <button type="button" class="segmented-btn is-active" onclick="toggleSummaryMode('overall', this)">Overall</button>
+            <button type="button" class="segmented-btn" onclick="toggleSummaryMode('activity', this)">Activity</button>
         </div>
 
-        <div class="card-3d tilt-card is-interactive stat-card">
-            <div class="depth-pop-sm">
-                <div class="stat-value">0</div>
-                <div class="stat-label">Tests Taken</div>
+        {% set opened = total_reading_sessions %}
+        {% set unread = (total_documents - opened) if total_documents > opened else 0 %}
+        {% set ring_total = total_documents if total_documents > 0 else 1 %}
+        {% set opened_pct = ((opened / ring_total) * 100)|round|int %}
+        {% set bookmark_pct = ((total_bookmarks / (total_bookmarks + ring_total)) * 100)|round|int if (total_bookmarks + total_documents) > 0 else 0 %}
+
+        <div class="donut-wrap">
+            <div class="donut-ring">
+                <svg viewBox="0 0 36 36" width="144" height="144" style="transform: rotate(-90deg);">
+                    <circle cx="18" cy="18" r="14" fill="none" stroke="#EFECE3" stroke-width="4"></circle>
+                    <circle id="donut-primary-arc" cx="18" cy="18" r="14" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"
+                            stroke-dasharray="{{ opened_pct }} 100"></circle>
+                </svg>
+                <div class="donut-center">
+                    <strong id="donut-center-val">{{ total_documents }}</strong>
+                    <span id="donut-center-lbl">Total PDFs</span>
+                </div>
             </div>
-            <div class="icon-3d icon-violet" style="margin-bottom: 0;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+
+            <div class="donut-legend" id="summary-legend-overall">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #2563EB;"></span>
+                    <span>Opened: <strong>{{ opened }}</strong> ({{ opened_pct }}%)</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #93C5FD;"></span>
+                    <span>Not started: <strong>{{ unread }}</strong></span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #E2E8F0;"></span>
+                    <span>Bookmarks: <strong>{{ total_bookmarks }}</strong></span>
+                </div>
+            </div>
+
+            <div class="donut-legend" id="summary-legend-activity" style="display: none;">
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #2563EB;"></span>
+                    <span>Classrooms: <strong>{{ memberships|length }}</strong></span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #22C55E;"></span>
+                    <span>Bookmarks: <strong>{{ total_bookmarks }}</strong></span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot" style="background: #F59E0B;"></span>
+                    <span>Sessions: <strong>{{ total_reading_sessions }}</strong></span>
+                </div>
             </div>
         </div>
-    </section>
+    </div>
+</section>
 
-    <section class="card-3d section-card">
-        <div class="section-header">
-            <h3>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                Your Classrooms
-            </h3>
-            <a href="{{ url_for('join_classroom') }}" class="btn btn-secondary btn-sm">+ Join Classroom</a>
+<!-- Bottom Row: Recently Uploaded Study Materials + Bookmarked / Continue Reading -->
+<section class="bento-bottom">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Recent Study Materials</h2>
+            <a href="{{ url_for('student_materials') }}" class="btn btn-secondary btn-sm">See More</a>
         </div>
 
-        {% if memberships %}
+        {% if recent_documents %}
+            <div class="table-wrap">
+                <table class="saas-table">
+                    <thead>
+                        <tr>
+                            <th>Document</th>
+                            <th>Subject</th>
+                            <th>Uploaded</th>
+                            <th>Resume</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for doc in recent_documents %}
+                        {% set hist = history_map.get(doc.id) %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-navy);">{{ doc.title }}</div>
+                                <div style="font-size: 12px; color: var(--text-muted);">{{ doc.classroom.name }}</div>
+                            </td>
+                            <td><span class="badge badge-blue">{{ doc.classroom.subject }}</span></td>
+                            <td style="font-size: 12.5px; color: var(--text-muted);">{{ doc.uploaded_at.strftime('%d %b %Y') }}</td>
+                            <td>
+                                {% if hist %}
+                                    <span class="badge badge-sage">Page {{ hist.last_page }}</span>
+                                {% else %}
+                                    <span class="badge badge-muted">New</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{{ url_for('view_document', document_id=doc.id) }}{% if hist %}#page={{ hist.last_page }}{% endif %}" class="btn btn-soft btn-sm">Open AI</a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state" style="padding: 36px 16px;">
+                <p style="margin: 0 0 12px;">No study materials yet. Join a classroom to access teacher notes.</p>
+                <a href="{{ url_for('join_classroom') }}" class="btn btn-primary btn-sm">+ Join Classroom</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">Bookmarked Pages</h2>
+            <a href="{{ url_for('student_bookmarks') }}" class="btn btn-secondary btn-sm">See More</a>
+        </div>
+
+        {% if recent_bookmarks %}
             <ul class="item-list">
-                {% for membership in memberships %}
-                <li class="item-row">
-                    <div>
-                        <div class="item-title">{{ membership.classroom.name }}</div>
+                {% for bm in recent_bookmarks %}
+                <li class="item-row" style="padding: 12px 14px;">
+                    <div style="min-width: 0; flex: 1;">
+                        <div class="item-title" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ bm.document.title }}</div>
                         <div class="item-meta">
-                            <span>{{ membership.classroom.subject }}</span>
-                            <span>&bull;</span>
-                            <span>{{ membership.classroom.documents|length }} materials</span>
-                            <span>&bull;</span>
-                            <span>Prof. {{ membership.classroom.teacher.name }}</span>
+                            <span class="badge badge-lavender">Page {{ bm.page_number }}</span>
+                            <span>{{ bm.document.classroom.subject }}</span>
                         </div>
                     </div>
-                    <a href="{{ url_for('student_classroom_detail', classroom_id=membership.classroom.id) }}" class="btn btn-primary btn-sm">Enter</a>
+                    <a href="{{ url_for('view_document', document_id=bm.document.id) }}#page={{ bm.page_number }}" class="btn btn-secondary btn-sm">Open</a>
                 </li>
                 {% endfor %}
             </ul>
         {% else %}
-            <div class="empty-state">
-                <h4>No classrooms joined yet</h4>
-                <p>Enter a classroom code shared by your teacher to unlock study materials and AI tools.</p>
-                <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 10px;">+ Join a Classroom</a>
+            <div class="empty-state" style="padding: 36px 16px;">
+                <p style="margin: 0;">Bookmark important PDF pages while reading to access them quickly here.</p>
             </div>
         {% endif %}
-    </section>
 
-    <section class="grid-cards perspective-grid">
-        <a href="{{ url_for('join_classroom') }}" class="feature-link">
-            <div class="card-3d tilt-card is-interactive feature-card">
-                <div>
-                    <div class="icon-3d icon-indigo">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                    </div>
-                    <h4>Join Classroom</h4>
-                    <p>Enter a code to join a class</p>
-                </div>
-            </div>
-        </a>
-
-        <a href="{{ url_for('student_classrooms') }}" class="feature-link">
-            <div class="card-3d tilt-card is-interactive feature-card">
-                <div>
-                    <div class="icon-3d icon-teal">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-                    </div>
-                    <h4>My Library <span class="badge badge-teal">Active</span></h4>
-                    <p>Browse all notes &amp; textbooks</p>
-                </div>
-            </div>
-        </a>
-
-        <a href="{{ url_for('student_classrooms') }}" class="feature-link">
-            <div class="card-3d tilt-card is-interactive feature-card">
-                <div>
-                    <div class="icon-3d icon-violet">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>
-                    </div>
-                    <h4>AI Study Assistant <span class="badge badge-indigo">AI</span></h4>
-                    <p>Open any PDF to ask doubts &amp; summarize</p>
-                </div>
-            </div>
-        </a>
-
-        <a href="{{ url_for('student_bookmarks') }}" class="feature-link">
-            <div class="card-3d tilt-card is-interactive feature-card">
-                <div>
-                    <div class="icon-3d icon-indigo">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
-                    </div>
-                    <h4>My Bookmarks</h4>
-                    <p>Saved pages &amp; study notes</p>
-                </div>
-            </div>
-        </a>
-
-        <a href="{{ url_for('student_classrooms') }}" class="feature-link">
-            <div class="card-3d tilt-card is-interactive feature-card">
-                <div>
-                    <div class="icon-3d icon-teal">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                    </div>
-                    <h4>AI Smart Tests <span class="badge badge-teal">Active</span></h4>
-                    <p>Practice MCQs inside any document</p>
-                </div>
-            </div>
-        </a>
-
-        <div class="card-3d feature-card" style="opacity: 0.82;">
-            <div>
-                <div class="icon-3d icon-slate">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-                </div>
-                <h4>Performance Analytics <span class="badge badge-muted">Soon</span></h4>
-                <p>Track your learning progress</p>
-            </div>
+        <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; flex-wrap: wrap;">
+            <a href="{{ url_for('student_ai_assistant') }}" class="btn btn-soft btn-sm" style="flex: 1;">Ask AI Assistant</a>
+            <a href="{{ url_for('student_mock_tests') }}" class="btn btn-secondary btn-sm" style="flex: 1;">Take Mock Test</a>
         </div>
-    </section>
-</main>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function toggleSummaryMode(mode, btn) {
+    document.querySelectorAll('.segmented-btn').forEach(b => b.classList.remove('is-active'));
+    btn.classList.add('is-active');
+    const overall = document.getElementById('summary-legend-overall');
+    const activity = document.getElementById('summary-legend-activity');
+    const centerVal = document.getElementById('donut-center-val');
+    const centerLbl = document.getElementById('donut-center-lbl');
+    if (mode === 'activity') {
+        overall.style.display = 'none';
+        activity.style.display = 'flex';
+        centerVal.textContent = '{{ total_reading_sessions }}';
+        centerLbl.textContent = 'Sessions';
+    } else {
+        overall.style.display = 'flex';
+        activity.style.display = 'none';
+        centerVal.textContent = '{{ total_documents }}';
+        centerLbl.textContent = 'Total PDFs';
+    }
+}
+</script>
 {% endblock %}

@@ -1,0 +1,81 @@
+{% extends "_sidebar_layout.html" %}
+
+{% block title %}Study Materials — SmartStudyAI{% endblock %}
+
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Library</span>
+        <h1 class="page-title">Study Materials</h1>
+        <p class="page-subtitle">Search, filter, and open lecture notes and textbooks across your classrooms.</p>
+    </div>
+    <a href="{{ url_for('join_classroom') }}" class="btn btn-secondary btn-sm">+ Join Classroom</a>
+</header>
+
+<div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+    <form method="GET" action="{{ url_for('student_materials') }}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <input type="search" name="q" value="{{ query }}" placeholder="Search by document title, subject, or classroom..." class="form-control" style="flex: 1; min-width: 220px;">
+        <select name="classroom_id" class="form-control" style="width: auto; min-width: 200px;">
+            <option value="">All Classrooms</option>
+            {% for m in memberships %}
+                <option value="{{ m.classroom.id }}" {{ 'selected' if selected_classroom == m.classroom.id else '' }}>
+                    {{ m.classroom.name }} ({{ m.classroom.subject }})
+                </option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        {% if query or selected_classroom %}
+            <a href="{{ url_for('student_materials') }}" class="btn btn-secondary btn-sm">Reset</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if documents %}
+    <div class="grid-cards">
+        {% for doc in documents %}
+        {% set hist = history_map.get(doc.id) %}
+        <article class="card card--interactive" style="display: flex; flex-direction: column; justify-content: space-between; gap: 14px;">
+            <div>
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;">
+                    <span class="badge badge-blue">{{ doc.classroom.subject }}</span>
+                    {% if doc.id in bookmarked_doc_ids %}
+                        <span class="badge badge-lavender">Bookmarked</span>
+                    {% endif %}
+                </div>
+
+                <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px;">
+                    <div style="width: 42px; height: 42px; border-radius: 12px; background: var(--pastel-rose); color: var(--pastel-rose-ink); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">PDF</div>
+                    <div style="min-width: 0;">
+                        <h3 style="font-size: 15.5px; margin-bottom: 3px;">{{ doc.title }}</h3>
+                        <div style="font-size: 12px; color: var(--text-muted);">{{ doc.classroom.name }}</div>
+                    </div>
+                </div>
+
+                {% if doc.description %}
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 8px 0 0;">{{ doc.description }}</p>
+                {% endif %}
+
+                <div class="item-meta" style="margin-top: 12px;">
+                    <span>{{ doc.uploaded_at.strftime('%d %b %Y') }}</span>
+                    {% if hist %}
+                        <span>&bull;</span>
+                        <span style="color: var(--pastel-sage-ink); font-weight: 600;">Stopped at page {{ hist.last_page }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <a href="{{ url_for('view_document', document_id=doc.id) }}{% if hist %}#page={{ hist.last_page }}{% endif %}" class="btn btn-primary btn-sm" style="flex: 1;">Open &amp; Study</a>
+                <a href="{{ doc.file_url }}" target="_blank" class="btn btn-secondary btn-sm">Raw PDF</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card empty-state">
+        <h3>No study materials found</h3>
+        <p>Try clearing your filters or join a classroom to access shared lecture PDFs.</p>
+        <a href="{{ url_for('join_classroom') }}" class="btn btn-primary" style="margin-top: 12px;">+ Join Classroom</a>
+    </div>
+{% endif %}
+{% endblock %}

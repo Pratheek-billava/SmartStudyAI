@@ -1,0 +1,46 @@
+{% extends "_sidebar_layout.html" %}
+
+{% block title %}Profile &amp; Settings — SmartStudyAI{% endblock %}
+{% block container_class %}workspace-content--narrow{% endblock %}
+
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Account</span>
+        <h1 class="page-title">Profile &amp; Settings</h1>
+        <p class="page-subtitle">Manage your SmartStudyAI display name and view account details.</p>
+    </div>
+</header>
+
+<div class="card">
+    <div style="display: flex; align-items: center; gap: 16px; padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle);">
+        <span class="avatar-circle" style="width: 56px; height: 56px; font-size: 22px;">{{ user.name[0]|upper }}</span>
+        <div>
+            <h2 style="font-size: 19px; margin-bottom: 4px;">{{ user.name }}</h2>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="badge badge-blue" style="text-transform: capitalize;">{{ user.role }}</span>
+                <span style="font-size: 13px; color: var(--text-muted);">{{ user.email }}</span>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label" for="name">Display Name</label>
+            <input id="name" type="text" name="name" class="form-control" value="{{ user.name }}" required>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-control" value="{{ user.email }}" disabled style="background: var(--bg-subtle); color: var(--text-muted);">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label">Member Since</label>
+            <input type="text" class="form-control" value="{{ user.created_at.strftime('%d %B %Y') }}" disabled style="background: var(--bg-subtle); color: var(--text-muted);">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </form>
+</div>
+{% endblock %}

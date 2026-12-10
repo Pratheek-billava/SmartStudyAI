@@ -1,39 +1,27 @@
-{% extends "base.html" %}
+{% extends "_sidebar_layout.html" %}
 
-{% block title %}Join Classroom - SmartStudy AI{% endblock %}
+{% block title %}Shared Notes &amp; Join Classroom — SmartStudyAI{% endblock %}
+{% block container_class %}workspace-content--narrow{% endblock %}
 
-{% block content %}
-<div class="auth-viewport">
-    <div class="card-3d tilt-card auth-card">
-        <div class="auth-header depth-pop-sm">
-            <div class="icon-3d icon-indigo" style="margin: 0 auto 14px;">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-            </div>
-            <h2>Join Classroom</h2>
-            <p>Enter the classroom code provided by your teacher</p>
-        </div>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                <ul class="flash-list">
-                    {% for category, message in messages %}
-                        <li class="flash-item flash-{{ category }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
-        {% endwith %}
-
-        <form method="POST">
-            <div class="form-group">
-                <label class="form-label" for="code">Classroom Code</label>
-                <input id="code" type="text" name="code" class="form-control code-input" required placeholder="ML2026" maxlength="10" autocomplete="off">
-            </div>
-            <button type="submit" class="btn btn-primary btn-block btn-lg">Join Classroom</button>
-        </form>
-
-        <div class="auth-footer">
-            <a href="{{ url_for('student_dashboard') }}">&larr; Back to Dashboard</a>
-        </div>
+{% block workspace %}
+<header class="page-header">
+    <div>
+        <span class="page-eyebrow">Shared Notes</span>
+        <h1 class="page-title">Join a Classroom</h1>
+        <p class="page-subtitle">Enter the classroom code or open a share link provided by your teacher.</p>
     </div>
+</header>
+
+<div class="card">
+    <form method="POST">
+        <div class="form-group">
+            <label class="form-label" for="code">Classroom Code</label>
+            <input id="code" type="text" name="code" class="form-control code-input" value="{{ prefill_code|default('') }}" required placeholder="ML2026" maxlength="10" autocomplete="off">
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="submit" class="btn btn-primary">Access Shared Notes</button>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
 </div>
 {% endblock %}
