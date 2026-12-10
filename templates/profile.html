@@ -43,4 +43,27 @@
         <button type="submit" class="btn btn-primary">Save Changes</button>
     </form>
 </div>
+
+<div class="card" style="margin-top: 20px; border-color: rgba(190, 18, 60, 0.22);">
+    <div class="card-header" style="margin-bottom: 10px;">
+        <div>
+            <span class="badge" style="background: var(--pastel-rose); color: var(--pastel-rose-ink); margin-bottom: 6px;">Danger Zone</span>
+            <h2 class="card-title" style="color: var(--pastel-rose-ink);">Delete Account</h2>
+        </div>
+    </div>
+    <p style="font-size: 13.5px; color: var(--text-muted); margin-bottom: 16px;">
+        {% if user.role == 'teacher' %}
+            Permanently delete your account, all classrooms you created, uploaded PDFs, and associated student enrollments. This action cannot be undone.
+        {% else %}
+            Permanently delete your account, classroom memberships, saved bookmarks, and reading history. This action cannot be undone.
+        {% endif %}
+    </p>
+    <form method="POST" action="{{ url_for('delete_account') }}" onsubmit="return confirm('Are you sure you want to permanently delete your account? This cannot be undone.');">
+        <div class="form-group">
+            <label class="form-label" for="delete-password">Confirm with your password</label>
+            <input id="delete-password" type="password" name="password" class="form-control" required placeholder="Enter your password to confirm deletion">
+        </div>
+        <button type="submit" class="btn btn-danger">Permanently Delete Account</button>
+    </form>
+</div>
 {% endblock %}

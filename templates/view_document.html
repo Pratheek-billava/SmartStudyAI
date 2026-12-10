@@ -129,7 +129,7 @@
 
     .tab-buttons {
         display: grid;
-        grid-template-columns: repeat({{ 4 if current_user.role == 'student' else 3 }}, 1fr);
+        grid-template-columns: repeat(4, 1fr);
         gap: 4px;
         background: var(--bg-muted);
         padding: 4px;
@@ -342,17 +342,19 @@
 <div class="viewer-workspace">
     <!-- PDF Viewer Stage -->
     <div id="pdf-container">
-        {% if current_user.role == 'student' %}
         <div class="pdf-bar">
+            {% if current_user.role == 'student' %}
             <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="color: var(--text-muted); font-weight: 500;">Resume Page:</span>
                 <input type="number" id="current-page-input" min="1" value="1" class="form-control" style="width: 74px; padding: 4px 8px; font-size: 12.5px;">
                 <button type="button" class="btn btn-soft btn-sm" onclick="saveReadingProgress()">Save Progress</button>
                 <span id="progress-status" style="font-size: 12px; color: var(--pastel-sage-ink);"></span>
             </div>
+            {% else %}
+            <div style="color: var(--text-muted); font-weight: 500;">Document Preview &amp; Bookmarks</div>
+            {% endif %}
             <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('bookmarks', document.querySelector('[data-tab=bookmarks]'))">+ Bookmark Page</button>
         </div>
-        {% endif %}
         <iframe id="pdf-viewer" src="{{ document.file_url }}#toolbar=1&navpanes=0&scrollbar=1"></iframe>
     </div>
 
@@ -370,9 +372,7 @@
                 <button type="button" class="tab-btn active" data-tab="summarize" onclick="switchTab('summarize', this)">Summary</button>
                 <button type="button" class="tab-btn" data-tab="chat" onclick="switchTab('chat', this)">AI Chat</button>
                 <button type="button" class="tab-btn" data-tab="test" onclick="switchTab('test', this)">Mock Test</button>
-                {% if current_user.role == 'student' %}
                 <button type="button" class="tab-btn" data-tab="bookmarks" onclick="switchTab('bookmarks', this)">Bookmarks</button>
-                {% endif %}
             </div>
         </div>
 
@@ -429,7 +429,6 @@
             </div>
         </div>
 
-        {% if current_user.role == 'student' %}
         <!-- Bookmarks Tab -->
         <div id="tab-bookmarks" class="tab-content">
             <form onsubmit="event.preventDefault(); saveBookmark();" style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle);">
@@ -448,7 +447,6 @@
             <div style="font-size: 12.5px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px;">Saved on this Document</div>
             <ul id="bm-list" class="item-list"></ul>
         </div>
-        {% endif %}
     </aside>
 </div>
 {% endblock %}
@@ -754,7 +752,6 @@
     }
 
     function loadBookmarks() {
-        if (!isStudent) return;
         fetch(`/document/${documentId}/bookmarks`)
             .then(r => r.json())
             .then(data => {
@@ -773,7 +770,10 @@
                             </div>
                             ${b.note ? `<div style="font-size: 12.5px; color: var(--text-charcoal); margin-top: 4px;">${escapeHtml(b.note)}</div>` : ''}
                         </div>
-                        <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToPage(${b.page_number})">Go</button>
+                        <div style="display: flex; gap: 6px;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="jumpToPage(${b.page_number})">Go</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="removeBookmark(${b.id})">Remove</button>
+                        </div>
                     </li>
                 `).join('');
             })
@@ -781,7 +781,6 @@
     }
 
     function saveBookmark() {
-        if (!isStudent) return;
         const page = parseInt(document.getElementById('bm-page').value, 10) || 1;
         const note = document.getElementById('bm-note').value.trim();
         fetch(`/document/${documentId}/bookmark`, {
@@ -797,6 +796,17 @@
                 setTimeout(() => { fb.textContent = ''; }, 2500);
             }
             document.getElementById('bm-note').value = '';
+            loadBookmarks();
+        });
+    }
+
+    function removeBookmark(bookmarkId) {
+        fetch(`/bookmark/${bookmarkId}/delete`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(() => {
             loadBookmarks();
         });
     }

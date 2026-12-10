@@ -39,7 +39,7 @@
                 </a>
 
                 <span class="sidebar-section-label">Practice &amp; Notes</span>
-                <a href="{{ url_for('student_bookmarks') }}" class="nav-item {{ 'active' if ep == 'student_bookmarks' else '' }}">
+                <a href="{{ url_for('student_bookmarks') }}" class="nav-item {{ 'active' if ep in ['student_bookmarks', 'user_bookmarks'] else '' }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
                     <span class="nav-label">Bookmarks</span>
                 </a>
@@ -64,6 +64,10 @@
                 <a href="{{ url_for('teacher_materials') }}" class="nav-item {{ 'active' if ep in ['teacher_materials', 'upload_document'] else '' }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
                     <span class="nav-label">Shared Notes</span>
+                </a>
+                <a href="{{ url_for('user_bookmarks') }}" class="nav-item {{ 'active' if ep in ['user_bookmarks', 'student_bookmarks'] else '' }}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+                    <span class="nav-label">Bookmarks</span>
                 </a>
                 <a href="{{ url_for('create_classroom') }}" class="nav-item {{ 'active' if ep == 'create_classroom' else '' }}">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>

@@ -7,10 +7,38 @@
     <div>
         <span class="page-eyebrow">Saved Study Spots</span>
         <h1 class="page-title">My Bookmarks</h1>
-        <p class="page-subtitle">Jump straight back to important pages and personal study notes.</p>
+        <p class="page-subtitle">Add, review, or remove saved pages and study notes across your materials.</p>
     </div>
-    <a href="{{ url_for('student_materials') }}" class="btn btn-secondary btn-sm">Browse Materials</a>
+    <a href="{{ url_for('student_materials' if current_user.role == 'student' else 'teacher_materials') }}" class="btn btn-secondary btn-sm">Browse Materials</a>
 </header>
+
+{% if documents %}
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-header" style="margin-bottom: 12px;">
+        <h2 class="card-title" style="font-size: 15px;">Add a Bookmark</h2>
+    </div>
+    <form method="POST" action="{{ url_for('add_bookmark_from_page') }}" style="display: grid; grid-template-columns: 1.4fr 110px 1.4fr auto; gap: 10px; align-items: end;">
+        <div>
+            <label class="form-label" for="bm-doc-select">Document</label>
+            <select id="bm-doc-select" name="document_id" class="form-control" required>
+                <option value="">Select study material...</option>
+                {% for doc in documents %}
+                    <option value="{{ doc.id }}">{{ doc.title }} ({{ doc.classroom.subject }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label" for="bm-page-input">Page</label>
+            <input id="bm-page-input" type="number" name="page_number" min="1" value="1" class="form-control" required>
+        </div>
+        <div>
+            <label class="form-label" for="bm-note-input">Note (Optional)</label>
+            <input id="bm-note-input" type="text" name="note" class="form-control" placeholder="e.g., Key formula or summary">
+        </div>
+        <button type="submit" class="btn btn-primary">+ Save Bookmark</button>
+    </form>
+</div>
+{% endif %}
 
 <div class="card">
     {% if bookmarks %}
@@ -33,16 +61,31 @@
                         <div class="bookmark-note">{{ bookmark.note }}</div>
                     {% endif %}
                 </div>
-                <a href="{{ url_for('view_document', document_id=bookmark.document.id) }}#page={{ bookmark.page_number }}" class="btn btn-primary btn-sm">Continue Reading &rarr;</a>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <a href="{{ url_for('view_document', document_id=bookmark.document.id) }}#page={{ bookmark.page_number }}" class="btn btn-primary btn-sm">Continue Reading &rarr;</a>
+                    <form method="POST" action="{{ url_for('delete_bookmark', bookmark_id=bookmark.id) }}" style="display: inline;" onsubmit="return confirm('Remove this bookmark?');">
+                        <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                    </form>
+                </div>
             </li>
             {% endfor %}
         </ul>
     {% else %}
         <div class="empty-state">
             <h3>No bookmarks yet</h3>
-            <p>Open any PDF document and save a page bookmark to keep key sections handy.</p>
-            <a href="{{ url_for('student_materials') }}" class="btn btn-primary" style="margin-top: 12px;">Browse Materials</a>
+            <p>Add a bookmark above or save important pages while reading any PDF document.</p>
+            <a href="{{ url_for('student_materials' if current_user.role == 'student' else 'teacher_materials') }}" class="btn btn-primary" style="margin-top: 12px;">Browse Materials</a>
         </div>
     {% endif %}
 </div>
+{% endblock %}
+
+{% block extra_head %}
+<style>
+@media (max-width: 860px) {
+    form[action*="bookmarks/add"] {
+        grid-template-columns: 1fr !important;
+    }
+}
+</style>
 {% endblock %}

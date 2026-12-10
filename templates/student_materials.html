@@ -66,6 +66,10 @@
 
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <a href="{{ url_for('view_document', document_id=doc.id) }}{% if hist %}#page={{ hist.last_page }}{% endif %}" class="btn btn-primary btn-sm" style="flex: 1;">Open &amp; Study</a>
+                <form method="POST" action="{{ url_for('add_bookmark', document_id=doc.id) }}" style="display: inline;">
+                    <input type="hidden" name="page_number" value="{{ hist.last_page if hist else 1 }}">
+                    <button type="submit" class="btn btn-soft btn-sm" title="Bookmark this document">Bookmark</button>
+                </form>
                 <a href="{{ doc.file_url }}" target="_blank" class="btn btn-secondary btn-sm">Raw PDF</a>
             </div>
         </article>

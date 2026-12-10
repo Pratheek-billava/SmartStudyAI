@@ -340,6 +340,60 @@ def profile():
 
     return render_template("profile.html", user=current_user)
 
+
+@app.route("/profile/delete", methods=["POST"])
+@login_required
+def delete_account():
+    password = request.form.get("password", "")
+    if not password or not bcrypt.check_password_hash(current_user.password, password):
+        flash("Incorrect password. Your account was not deleted.", "error")
+        return redirect(url_for("profile"))
+
+    user_id = current_user.id
+    user_role = current_user.role
+
+    # Remove user's own bookmarks, reading history, and classroom memberships
+    Bookmark.query.filter_by(student_id=user_id).delete(synchronize_session=False)
+    ReadingHistory.query.filter_by(student_id=user_id).delete(synchronize_session=False)
+    ClassroomMember.query.filter_by(student_id=user_id).delete(synchronize_session=False)
+
+    # If teacher, remove all classrooms, documents, storage files, and dependent student records
+    if user_role == "teacher":
+        owned_classrooms = Classroom.query.filter_by(teacher_id=user_id).all()
+        classroom_ids = [c.id for c in owned_classrooms]
+        owned_docs = Document.query.filter(
+            (Document.teacher_id == user_id)
+            | (Document.classroom_id.in_(classroom_ids) if classroom_ids else False)
+        ).all()
+        doc_ids = [d.id for d in owned_docs]
+        filenames = [d.filename for d in owned_docs if d.filename]
+
+        if filenames:
+            try:
+                supabase.storage.from_('documents').remove(filenames)
+            except Exception:
+                pass  # Continue even if storage delete fails
+
+        if doc_ids:
+            Bookmark.query.filter(Bookmark.document_id.in_(doc_ids)).delete(synchronize_session=False)
+            ReadingHistory.query.filter(ReadingHistory.document_id.in_(doc_ids)).delete(synchronize_session=False)
+
+        if classroom_ids:
+            ClassroomMember.query.filter(ClassroomMember.classroom_id.in_(classroom_ids)).delete(synchronize_session=False)
+
+        for doc in owned_docs:
+            db.session.delete(doc)
+        for cls in owned_classrooms:
+            db.session.delete(cls)
+
+    user_obj = User.query.get_or_404(user_id)
+    logout_user()
+    db.session.delete(user_obj)
+    db.session.commit()
+
+    flash("Your account and all associated data have been permanently deleted.", "success")
+    return redirect(url_for("home"))
+
 @app.route("/teacher/classroom/create", methods=["GET", "POST"])
 @login_required
 def create_classroom():
@@ -615,29 +669,53 @@ def delete_document(document_id):
 
 # ------------------- BOOKMARK & READING HISTORY ROUTES -------------------
 
+def _user_can_access_document(document):
+    if current_user.role == "teacher" and document.teacher_id == current_user.id:
+        return True
+    if current_user.role == "student":
+        membership = ClassroomMember.query.filter_by(
+            classroom_id=document.classroom_id, student_id=current_user.id
+        ).first()
+        return membership is not None
+    return False
+
+
+def _get_accessible_documents_for_user(user):
+    if user.role == "teacher":
+        return Document.query.filter_by(teacher_id=user.id).order_by(Document.uploaded_at.desc()).all()
+    _, all_documents, _, _, _ = _get_student_workspace_data(user.id)
+    return all_documents
+
+
 @app.route("/document/<int:document_id>/bookmark", methods=["POST"])
 @login_required
 def add_bookmark(document_id):
-    if current_user.role != "student":
-        return jsonify({"error": "Access denied"}), 403
-
     document = Document.query.get_or_404(document_id)
+    if not _user_can_access_document(document):
+        if request.is_json:
+            return jsonify({"error": "Access denied"}), 403
+        flash("Access denied.", "error")
+        return redirect(url_for("home"))
 
-    # Check access
-    membership = ClassroomMember.query.filter_by(
-        classroom_id=document.classroom_id, student_id=current_user.id
-    ).first()
-    if not membership:
-        return jsonify({"error": "Access denied"}), 403
+    if request.is_json:
+        data = request.get_json() or {}
+        page_number = data.get("page_number")
+        note = (data.get("note") or "").strip()
+    else:
+        page_number = request.form.get("page_number", type=int) or 1
+        note = request.form.get("note", "").strip()
 
-    data = request.get_json()
-    page_number = data.get("page_number")
-    note = data.get("note", "")
+    try:
+        page_number = int(page_number)
+    except (TypeError, ValueError):
+        page_number = 0
 
-    if not page_number:
-        return jsonify({"error": "Page number required"}), 400
+    if page_number < 1:
+        if request.is_json:
+            return jsonify({"error": "Valid page number required"}), 400
+        flash("Please enter a valid page number.", "error")
+        return redirect(url_for("user_bookmarks"))
 
-    # Check if bookmark already exists
     existing = Bookmark.query.filter_by(
         student_id=current_user.id,
         document_id=document_id,
@@ -647,7 +725,10 @@ def add_bookmark(document_id):
     if existing:
         existing.note = note
         db.session.commit()
-        return jsonify({"message": "Bookmark updated", "bookmark_id": existing.id})
+        if request.is_json:
+            return jsonify({"message": "Bookmark updated", "bookmark_id": existing.id})
+        flash(f"Updated bookmark for '{document.title}' (Page {page_number}).", "success")
+        return redirect(request.referrer or url_for("user_bookmarks"))
 
     bookmark = Bookmark(
         student_id=current_user.id,
@@ -658,21 +739,27 @@ def add_bookmark(document_id):
     db.session.add(bookmark)
     db.session.commit()
 
-    return jsonify({"message": "Bookmark added", "bookmark_id": bookmark.id})
+    if request.is_json:
+        return jsonify({"message": "Bookmark added", "bookmark_id": bookmark.id})
+    flash(f"Bookmarked '{document.title}' (Page {page_number}).", "success")
+    return redirect(request.referrer or url_for("user_bookmarks"))
+
+
+@app.route("/bookmarks/add", methods=["POST"])
+@login_required
+def add_bookmark_from_page():
+    document_id = request.form.get("document_id", type=int)
+    if not document_id:
+        flash("Please select a document to bookmark.", "error")
+        return redirect(url_for("user_bookmarks"))
+    return add_bookmark(document_id)
+
 
 @app.route("/document/<int:document_id>/bookmarks")
 @login_required
 def get_bookmarks(document_id):
-    if current_user.role != "student":
-        return jsonify({"error": "Access denied"}), 403
-
     document = Document.query.get_or_404(document_id)
-
-    # Check access
-    membership = ClassroomMember.query.filter_by(
-        classroom_id=document.classroom_id, student_id=current_user.id
-    ).first()
-    if not membership:
+    if not _user_can_access_document(document):
         return jsonify({"error": "Access denied"}), 403
 
     bookmarks = Bookmark.query.filter_by(
@@ -691,6 +778,19 @@ def get_bookmarks(document_id):
             for b in bookmarks
         ]
     })
+
+
+@app.route("/bookmark/<int:bookmark_id>/delete", methods=["POST"])
+@login_required
+def delete_bookmark(bookmark_id):
+    bookmark = Bookmark.query.filter_by(id=bookmark_id, student_id=current_user.id).first_or_404()
+    db.session.delete(bookmark)
+    db.session.commit()
+
+    if request.is_json or request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({"message": "Bookmark removed"})
+    flash("Bookmark removed.", "success")
+    return redirect(request.referrer or url_for("user_bookmarks"))
 
 @app.route("/document/<int:document_id>/reading-progress", methods=["POST"])
 @login_required
@@ -753,6 +853,14 @@ def get_reading_progress(document_id):
         "last_page": history.last_page if history else 1
     })
 
+@app.route("/bookmarks")
+@login_required
+def user_bookmarks():
+    bookmarks = Bookmark.query.filter_by(student_id=current_user.id).order_by(Bookmark.created_at.desc()).all()
+    documents = _get_accessible_documents_for_user(current_user)
+    return render_template("student_bookmarks.html", bookmarks=bookmarks, documents=documents)
+
+
 @app.route("/student/bookmarks")
 @login_required
 def student_bookmarks():
@@ -761,7 +869,8 @@ def student_bookmarks():
         return redirect(url_for("home"))
 
     bookmarks = Bookmark.query.filter_by(student_id=current_user.id).order_by(Bookmark.created_at.desc()).all()
-    return render_template("student_bookmarks.html", bookmarks=bookmarks)
+    documents = _get_accessible_documents_for_user(current_user)
+    return render_template("student_bookmarks.html", bookmarks=bookmarks, documents=documents)
 
 
 # ------------------- AI ROUTES -------------------
