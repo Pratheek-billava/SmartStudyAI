@@ -400,6 +400,36 @@ def teacher_classroom_detail(classroom_id):
 
     return render_template("teacher_classroom_detail.html",classroom=classroom, members=members,documents=documents)
 
+
+@app.route("/teacher/classroom/<int:classroom_id>/delete", methods=["POST"])
+@login_required
+def delete_classroom(classroom_id):
+    if current_user.role != "teacher":
+        flash("Access denied.", "error")
+        return redirect(url_for("home"))
+
+    classroom = Classroom.query.filter_by(id=classroom_id, teacher_id=current_user.id).first_or_404()
+    classroom_name = classroom.name
+    documents = Document.query.filter_by(classroom_id=classroom.id).all()
+    doc_ids = [d.id for d in documents]
+    filenames = [d.filename for d in documents if d.filename]
+
+    if filenames:
+        try:
+            supabase.storage.from_('documents').remove(filenames)
+        except Exception:
+            pass  # Continue even if storage delete fails
+
+    if doc_ids:
+        Bookmark.query.filter(Bookmark.document_id.in_(doc_ids)).delete(synchronize_session=False)
+        ReadingHistory.query.filter(ReadingHistory.document_id.in_(doc_ids)).delete(synchronize_session=False)
+
+    db.session.delete(classroom)
+    db.session.commit()
+
+    flash(f"Classroom '{classroom_name}' has been deleted.", "success")
+    return redirect(url_for("teacher_classrooms"))
+
 @app.route("/join/<code>")
 @login_required
 def join_classroom_by_link(code):

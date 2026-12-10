@@ -15,6 +15,9 @@
     <div style="display: flex; gap: 10px; flex-wrap: wrap;">
         <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ url_for('join_classroom_by_link', code=classroom.code, _external=True) }}">Copy Invite Link</button>
         <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm">+ Upload Document</a>
+        <form method="POST" action="{{ url_for('delete_classroom', classroom_id=classroom.id) }}" style="display: inline;" onsubmit="return confirm('Delete classroom &quot;{{ classroom.name }}&quot;? This will permanently remove all its documents, student enrollments, and bookmarks.');">
+            <button type="submit" class="btn btn-danger btn-sm">Delete Classroom</button>
+        </form>
     </div>
 </header>
 

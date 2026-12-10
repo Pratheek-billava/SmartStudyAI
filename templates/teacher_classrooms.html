@@ -38,6 +38,9 @@
                     <a href="{{ url_for('teacher_classroom_detail', classroom_id=classroom.id) }}" class="btn btn-primary btn-sm" style="flex: 1;">Manage Class</a>
                     <a href="{{ url_for('upload_document', classroom_id=classroom.id) }}" class="btn btn-soft btn-sm">+ Upload</a>
                     <button type="button" class="btn btn-secondary btn-sm" data-copy-text="{{ url_for('join_classroom_by_link', code=classroom.code, _external=True) }}">Copy Link</button>
+                    <form method="POST" action="{{ url_for('delete_classroom', classroom_id=classroom.id) }}" style="display: inline;" onsubmit="return confirm('Delete classroom &quot;{{ classroom.name }}&quot;? All enrolled memberships and uploaded documents in this class will also be removed.');">
+                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                    </form>
                 </div>
             </article>
         {% endfor %}

@@ -66,8 +66,8 @@ class Document(db.Model):
     uploaded_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     # Relationships
-    bookmarks = db.relationship('Bookmark', backref='document', lazy=True)
-    reading_history = db.relationship('ReadingHistory',backref='document', lazy=True)
+    bookmarks = db.relationship('Bookmark', backref='document', lazy=True, cascade='all, delete-orphan')
+    reading_history = db.relationship('ReadingHistory', backref='document', lazy=True, cascade='all, delete-orphan')
 
 
 class Bookmark(db.Model):
